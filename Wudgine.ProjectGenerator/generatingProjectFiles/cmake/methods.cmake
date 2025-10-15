@@ -315,8 +315,8 @@ macro(Library targetName p_thirdSide)
     message(STATUS "LIB_OPTIONS_LIBRARY_TYPE = ${LIB_OPTIONS_LIBRARY_TYPE}")
     message(STATUS "ARGN = ${ARGN}")
 
-    if (NOT TARGET ${targetName}_${p_thirdSide}_OBJECT)
-        PreRegisterLibraryObjectAuto(${targetName} ${CMAKE_CURRENT_SOURCE_DIR} ${p_thirdSide}
+    if (NOT TARGET "Wudgine.${targetName}_${p_thirdSide}_OBJECT")
+        PreRegisterLibraryObjectAuto("Wudgine.${targetName}" ${CMAKE_CURRENT_SOURCE_DIR} ${p_thirdSide}
                 ${ARGN}
         )
     endif ()

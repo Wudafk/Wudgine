@@ -1,0 +1,15 @@
+{
+  "name": "com.wudgine.hull",
+  "version": "1.0.0",
+  "dependencies": {
+    "com.third_party.glfw": "auto",
+    "com.third_party.Ultralight": "auto",
+    "com.wudgine.window": "1.0.0",
+    "com.wudgine.window.pc.ultralight": "1.0.0",
+    "com.wudgine.shell": "1.0.0",
+    "com.wudgine.jsbridge.ultralight": "1.0.0"
+  },
+  "link_libraries": [
+    "w:Hull"
+  ]
+}

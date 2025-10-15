@@ -1,0 +1,30 @@
+{
+  "name": "nuxt-app",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "postinstall": "nuxt prepare",
+    "dev": "npx nuxi dev",
+    "preview": "npx nuxi preview",
+    "typecheck": "nuxt typecheck",
+    "build": "npx nuxi build",
+    "buildSingle": "npx nuxi generate",
+    "buildAndRun": "npx nuxi build && npx nuxi preview",
+    "buildAndRunSingle": "npx nuxi generate && npx nuxi preview"
+  },
+  "dependencies": {
+    "@nuxt/ui-pro": "^3.3.4",
+    "@pinia/nuxt": "^0.11.2",
+    "@tailwindcss/vite": "^4.1.13",
+    "nuxt": "^4.1.1",
+    "nuxt-single-html": "0.2.0",
+    "tailwindcss": "^4.1.13",
+    "uuid": "^13.0.0",
+    "vue": "^3.5.21",
+    "vue-router": "^4.5.1"
+  },
+  "packageManager": "pnpm@10.11.0+sha512.6540583f41cc5f628eb3d9773ecee802f4f9ef9923cc45b69890fb47991d4b092964694ec3a4f738a420c918a333062c8b925d312f42e4f0c263eb603551f977",
+  "devDependencies": {
+    "vite-plugin-singlefile": "^2.3.0"
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "name": "com.wudgine.asset",
+  "version": "1.0.0",
+  "dependencies": {
+    "com.third_party.nlohmann_json": "3.12.0",
+    "com.third_party.stb_image": "auto",
+    "com.third_party.tinygltf": "2.9.6",
+    "com.wudgine.asset.types": "1.0.0",
+    "com.wudgine.debug": "1.0.0",
+    "com.wudgine.di": "1.0.0"
+  },
+  "link_libraries": [
+    "w:Asset"
+  ]
+}

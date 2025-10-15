@@ -1,0 +1,205 @@
+#include <iostream>
+#include <string>
+#include <filesystem>
+#include <fstream>
+#include <map>
+
+#include "generatingProjectFilesCpp/assets/include/systems/CameraSystem.hpp.cpp"
+#include "generatingProjectFilesCpp/assets/include/systems/CircularMotionSystem.hpp.cpp"
+#include "generatingProjectFilesCpp/assets/include/systems/SpinSystem.hpp.cpp"
+#include "generatingProjectFilesCpp/assets/src/main.cpp.cpp"
+#include "generatingProjectFilesCpp/assets/CMakeLists.txt.cpp"
+#include "generatingProjectFilesCpp/CMakeLists.txt.cpp"
+#include "generatingProjectFilesCpp/cmake/CMakeLists.txt.cpp"
+#include "generatingProjectFilesCpp/cmake/includeDeps.cmake.cpp"
+#include "generatingProjectFilesCpp/cmake/environment.cmake.cpp"
+#include "generatingProjectFilesCpp/cmake/methods.cmake.cpp"
+#include "generatingProjectFilesCpp/cmake/project.cmake.cpp"
+#include "generatingProjectFilesCpp/CMakePresets.json.cpp"
+#include "generatingProjectFilesCpp/packages.json.cpp"
+
+namespace fs = std::filesystem;
+
+// Получаем и сохраняем абсолютный путь к корню проекта
+fs::path PROJECT_ROOT_DIR = fs::current_path();
+
+const std::string LIBRARY_ROOT_DIR = ".library";
+
+
+
+/**
+ * @brief Берет "content" из map и записывает его в файл по пути "projectRelativeDirPath".
+ * * @param file_data std::map<std::string, std::string> с ключами "projectRelativeDirPath" и "content".
+ * @return true в случае успеха, false в случае ошибки (не найдены ключи, не удалось создать директории, не удалось открыть файл).
+ */
+bool writeContentToFile(const std::map<std::string, std::string>& file_data) {
+    // 1. Извлечение пути и содержимого
+    auto path_it = file_data.find("projectRelativeDirPath");
+    auto content_it = file_data.find("content");
+
+    if (path_it == file_data.end()) {
+        std::cerr << "Ошибка: Ключ 'projectRelativeDirPath' не найден в map." << std::endl;
+        return false;
+    }
+
+    if (content_it == file_data.end()) {
+        std::cerr << "Ошибка: Ключ 'content' не найден в map." << std::endl;
+        return false;
+    }
+
+    const std::string& relative_path_str = path_it->second;
+    const std::string& content = content_it->second;
+
+    // 2. Работа с путем (требуется C++17)
+    std::filesystem::path file_path(PROJECT_ROOT_DIR.string() + "/" + relative_path_str);
+    std::filesystem::path dir_path = file_path.parent_path();
+
+    // 3. Создание директорий, если они не существуют
+// 3. Создание директорий, если они не существуют (с повтором в случае конфликта)
+    if (!dir_path.empty()) {
+        const int MAX_ATTEMPTS = 2; // Повторить максимум один раз после удаления
+        for (int attempt = 0; attempt < MAX_ATTEMPTS; ++attempt) {
+            try {
+                // 1. Попытка создать директории
+                if (std::filesystem::create_directories(dir_path)) {
+                    // Успешно создано (или уже существовало как директория)
+                    break;
+                }
+                // Если create_directories вернула false, это не всегда ошибка,
+                // но нам нужно полагаться на исключение для ошибки конфликта,
+                // если мы не используем error_code.
+
+            } catch (const std::filesystem::filesystem_error& e) {
+                // 2. Ловим исключение
+
+                // Проверяем, является ли ошибка конфликтом (например, "File exists" или "Not a directory")
+                // Код ошибки std::errc::file_exists часто означает, что компонент пути - это файл.
+                if (e.code() == std::errc::file_exists ||
+                    (attempt == 0 && std::filesystem::exists(dir_path) && !std::filesystem::is_directory(dir_path)))
+                {
+
+                    // Конфликт: путь существует, но это не директория.
+                    std::cerr << "Конфликт пути (Попытка " << attempt + 1 << "): " << dir_path.string()
+                              << " существует, но не является директорией/была ошибка File Exists. ";
+
+                    if (std::filesystem::is_regular_file(dir_path)) {
+                        // Убеждаемся, что это обычный файл, который мы можем удалить
+                        std::cerr << "Удаление конфликтующего файла..." << std::endl;
+
+                        // 3. Попытка удаления
+                        std::error_code ec_remove; // Используем error_code для удаления, чтобы избежать вложенных исключений
+                        if (std::filesystem::remove(dir_path, ec_remove)) {
+                            std::cerr << "Конфликтующий файл удален. Повторная попытка создания..." << std::endl;
+                            // Цикл for перейдет к следующей попытке (attempt == 1)
+                            continue;
+                        } else {
+                            std::cerr << "Критическая ошибка: Не удалось удалить файл (" << ec_remove.message() << "): " << dir_path.string() << std::endl;
+                            return false;
+                        }
+
+                    } else {
+                        // Это не обычный файл (например, директория с содержимым, символическая ссылка и т.п.),
+                        // или мы не хотим его удалять.
+                        std::cerr << "Ошибка: Путь " << dir_path.string() << " существует и не является директорией/обычным файлом. Отмена." << std::endl;
+                        return false;
+                    }
+                } else {
+                    // Это другое, неразрешимое исключение (например, "Permission denied")
+                    std::cerr << "Ошибка файловой системы при создании директорий (" << e.code().message() << "): " << e.what() << std::endl;
+                    return false;
+                }
+            } catch (const std::exception& e) {
+                std::cerr << "Неизвестная ошибка при создании директорий: " << e.what() << std::endl;
+                return false;
+            }
+        }
+
+        // Проверка после цикла: если мы не вышли из цикла по break, значит, что-то пошло не так
+        if (!std::filesystem::is_directory(dir_path)) {
+            std::cerr << "Ошибка: Директория " << dir_path.string() << " не существует или не является директорией после всех попыток." << std::endl;
+            return false;
+        }
+    }
+
+    // 4. Запись содержимого в файл
+    // std::ofstream - класс для записи в файл
+    std::ofstream outfile(file_path, std::ios::out | std::ios::trunc); // Открываем для записи, очищая содержимое (trunc)
+
+    if (!outfile.is_open()) {
+        std::cerr << "Ошибка: Не удалось открыть файл для записи: " << file_path.string() << std::endl;
+        return false;
+    }
+
+    // Записываем строку в файл
+    outfile << content;
+
+    // Проверка ошибок при записи
+    if (outfile.fail()) {
+        std::cerr << "Ошибка: Ошибка записи в файл: " << file_path.string() << std::endl;
+        outfile.close();
+        return false;
+    }
+
+    outfile.close();
+    return true;
+}
+
+void runCreateCommand(const std::string& projectPath) {
+    PROJECT_ROOT_DIR = projectPath;
+    std::cout << "=== Запуск команды 'create' ===" << std::endl;
+    std::cout << "Корневой каталог проекта: " << projectPath << std::endl;
+
+
+    writeContentToFile(CameraSystem_hpp);
+    writeContentToFile(CircularMotionSystem_hpp);
+    writeContentToFile(SpinSystem_hpp);
+
+    writeContentToFile(main_cpp);
+
+    writeContentToFile(CMakeLists_txt);
+    writeContentToFile(includeDeps_cmake);
+    writeContentToFile(environment_cmake);
+    writeContentToFile(methods_cmake);
+    writeContentToFile(project_cmake);
+
+    writeContentToFile(MainCMakeLists_txt);
+    writeContentToFile(CMakePresets_json);
+    writeContentToFile(packages_json);
+}
+
+int main(int argc, char* argv[]) {
+
+    if (argc < 2) {
+        std::cout << "--- Генератор Проектов Wudgine ---\n";
+        std::cout << "Использование: wpg <команда> [аргументы]\n";
+        std::cout << "Доступные команды:\n";
+        std::cout << "  create [путь_к_проекту] - Создает проект.\n";
+        return 0;
+    }
+
+    std::string command = argv[1];
+    std::transform(command.begin(), command.end(), command.begin(),
+                    [](unsigned char c){ return std::tolower(c); });
+
+    if (command == "create") {
+        std::filesystem::path projectPath = PROJECT_ROOT_DIR;
+        std::cout << "argc len = " << argc << std::endl;
+        if (argc > 2) projectPath = argv[2];
+        std::cout << "projectPath = " << projectPath << std::endl;
+
+        // Создаем корневой каталог Wudgine, чтобы временный файл мог быть сохранен
+        try {
+            std::cout << "projectPath = " << projectPath << std::endl;
+            fs::create_directories(projectPath / LIBRARY_ROOT_DIR);
+        } catch (const fs::filesystem_error& e) {
+            std::cerr << "❌ ОШИБКА: Не удалось создать каталог " << LIBRARY_ROOT_DIR << ": " << e.what() << std::endl;
+            return 1;
+        }
+
+        runCreateCommand(projectPath);
+    } else {
+        std::cerr << "❌ Ошибка: Неизвестная команда '" << command << "'.\n";
+        return 1;
+    }
+    return 0;
+}

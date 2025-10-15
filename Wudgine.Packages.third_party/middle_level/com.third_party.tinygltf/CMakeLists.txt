@@ -1,0 +1,12 @@
+# Устанавливаем путь к исходникам tinygltf
+set(TINYGLTF_SUBMODULE_PATH "${THIRD_PARTY_DEPS_SOURCES_DIR}/com.third_party.tinygltf.source")
+
+# Проверяем, существует ли папка с tinygltf
+if(NOT EXISTS "${TINYGLTF_SUBMODULE_PATH}/CMakeLists.txt")
+    message(FATAL_ERROR "tinygltf submodule not found at ${TINYGLTF_SUBMODULE_PATH}. Please ensure it is added correctly and your build script is run.")
+endif()
+
+message(STATUS)
+add_subdirectory(${TINYGLTF_SUBMODULE_PATH} ${THIRD_PARTY_DEPS_SOURCES_DIR}/tinygltf)
+
+add_library(tp::tinygltf ALIAS tinygltf)

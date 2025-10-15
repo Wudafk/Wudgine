@@ -1,0 +1,22 @@
+{
+  "name": "com.wudgine.runtime",
+  "version": "1.0.0",
+  "dependencies": {
+    "com.wudgine.debug": "1.0.0",
+    "com.wudgine.ecs": "1.0.0",
+    "com.wudgine.container": "1.0.0",
+    "com.wudgine.graphics": "1.0.0",
+    "com.wudgine.render": "1.0.0",
+    "com.wudgine.rendergraph": "1.0.0",
+    "com.wudgine.engine": "1.0.0",
+    "com.wudgine.asset": "1.0.0",
+    "com.wudgine.asset.setup": "1.0.0",
+    "com.wudgine.asset.texture": "1.0.0",
+    "com.wudgine.asset.shader": "1.0.0",
+    "com.wudgine.asset.material": "1.0.0",
+    "com.wudgine.asset.mesh": "1.0.0"
+  },
+  "link_libraries": [
+    "w:Runtime"
+  ]
+}

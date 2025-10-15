@@ -1,0 +1,15 @@
+{
+  "name": "com.wudgine.engine",
+  "version": "1.0.0",
+  "dependencies": {
+    "com.wudgine.debug": "1.0.0",
+    "com.wudgine.di": "1.0.0",
+    "com.wudgine.ecs": "1.0.0",
+    "com.wudgine.gameplay": "1.0.0",
+    "com.wudgine.jsonserialization": "1.0.0",
+    "com.wudgine.network": "1.0.0"
+  },
+  "link_libraries": [
+    "w:Engine"
+  ]
+}

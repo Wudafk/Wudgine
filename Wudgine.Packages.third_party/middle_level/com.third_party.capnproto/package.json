@@ -1,0 +1,7 @@
+{
+  "name": "com.third_party.capnproto",
+  "version": "1.2.0",
+  "link_libraries": [
+    "tp::capnproto"
+  ]
+}

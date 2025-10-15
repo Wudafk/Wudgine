@@ -1,0 +1,8 @@
+{
+  "id": "my-local-tool",
+  "name": "Инструмент Пользователя 3D",
+  "version": "1.0.0",
+  "entry_script": "plugin-tool.js",
+  "tag_name": "plugin-user-tool",
+  "description": "Инструмент для манипуляции объектами в сцене."
+}

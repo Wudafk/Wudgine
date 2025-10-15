@@ -1,0 +1,13 @@
+@import "tailwindcss";
+@import "@nuxt/ui-pro";
+
+.unit-bar {
+    width: 100px;
+    height: 100px;
+    background: cornflowerblue;
+    position: absolute;
+}
+
+body {
+    background: transparent;
+}

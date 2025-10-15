@@ -1,0 +1,11 @@
+{
+  "name": "com.wudgine.container",
+  "version": "1.0.0",
+  "dependencies": {
+    "com.wudgine.render": "1.0.0",
+    "com.wudgine.rendergraph": "1.0.0"
+  },
+  "link_libraries": [
+    "w:Container"
+  ]
+}

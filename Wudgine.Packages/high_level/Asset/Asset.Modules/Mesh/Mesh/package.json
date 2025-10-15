@@ -1,0 +1,10 @@
+{
+  "name": "com.wudgine.asset.mesh",
+  "version": "1.0.0",
+  "dependencies": {
+    "com.wudgine.asset": "1.0.0"
+  },
+  "link_libraries": [
+    "w:Asset.Mesh"
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "name": "com.third_party.glm",
+  "version": "1.0.1",
+  "has_install_scripts": true,
+  "link_libraries": [
+    "tp::glm"
+  ]
+}

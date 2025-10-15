@@ -1,0 +1,10 @@
+{
+  "name": "com.wudgine.debug",
+  "version": "1.0.0",
+  "dependencies": {
+    "com.third_party.magic_enum": "0.9.7"
+  },
+  "link_libraries": [
+    "w:Debug"
+  ]
+}

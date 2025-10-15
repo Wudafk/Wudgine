@@ -1,0 +1,11 @@
+{
+  "name": "com.wudgine.asset.types",
+  "version": "1.0.0",
+  "dependencies": {
+    "com.wudgine.core": "1.0.0",
+    "com.wudgine.math": "1.0.0"
+  },
+  "link_libraries": [
+    "w:Asset.Types"
+  ]
+}

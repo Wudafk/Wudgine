@@ -1,0 +1,5 @@
+add_library(WudgineRPGInterface INTERFACE)
+
+add_subdirectory(GameplayStateMachine)
+add_subdirectory(InterestManagement)
+add_subdirectory(Spawners)

@@ -1,0 +1,13 @@
+{
+  "name": "com.wudgine.graphics",
+  "version": "1.0.0",
+  "dependencies": {
+    "com.wudgine.ecs": "1.0.0",
+    "com.wudgine.render": "1.0.0",
+    "com.wudgine.rendergraph": "1.0.0",
+    "com.wudgine.gameplay": "1.0.0"
+  },
+  "link_libraries": [
+    "w:Graphics"
+  ]
+}

@@ -1,0 +1,22 @@
+#pragma once
+
+#include "ECS/components/Camera.hpp"
+#include "Wudgine.Render/Renderable.hpp"
+#include "Wudgine.Render/UIRenderable.hpp"
+
+namespace Wudgine::RenderGraph {
+    class iRenderGraph {
+    public:
+        virtual ~iRenderGraph() = default;
+
+        virtual void Clear() = 0;
+
+        virtual void BeginFrame() = 0;
+
+        virtual void Submit(const Wudgine::Render::Renderable &renderable) = 0;
+
+        virtual void Submit(const Wudgine::Render::UIRenderable &renderable) = 0;
+
+        virtual void RenderFrame(const ECS::Camera &camera) = 0;
+    };
+}

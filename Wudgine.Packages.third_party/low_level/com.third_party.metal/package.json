@@ -1,0 +1,7 @@
+{
+  "name": "com.third_party.metal",
+  "version": "system",
+  "link_libraries": [
+    "tp::Metal"
+  ]
+}

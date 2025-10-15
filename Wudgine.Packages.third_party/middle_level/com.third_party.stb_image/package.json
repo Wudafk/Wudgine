@@ -1,0 +1,8 @@
+{
+  "name": "com.third_party.stb_image",
+  "version": "master",
+  "has_install_scripts": true,
+  "link_libraries": [
+    "tp::stb_image"
+  ]
+}

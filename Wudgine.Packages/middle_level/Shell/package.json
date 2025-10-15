@@ -1,0 +1,13 @@
+{
+  "name": "com.wudgine.shell",
+  "version": "1.0.0",
+  "dependencies": {
+    "com.wudgine.window": "1.0.0",
+    "com.wudgine.runtime": "1.0.0",
+    "com.wudgine.render.vulkan": "1.0.0",
+    "com.wudgine.rendergraph.vulkan": "1.0.0"
+  },
+  "link_libraries": [
+    "w:Shell"
+  ]
+}

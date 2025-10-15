@@ -1,0 +1,13 @@
+{
+  "name": "com.wudgine.network",
+  "version": "1.0.0",
+  "dependencies": {
+    "com.third_party.enet": "1.3.18",
+    "com.wudgine.debug": "1.0.0",
+    "com.wudgine.ecs": "1.0.0",
+    "com.wudgine.gameplay": "1.0.0"
+  },
+  "link_libraries": [
+    "w:Network"
+  ]
+}

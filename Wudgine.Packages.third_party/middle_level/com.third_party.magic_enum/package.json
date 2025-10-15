@@ -1,0 +1,7 @@
+{
+  "name": "com.third_party.magic_enum",
+  "version": "0.9.7",
+  "link_libraries": [
+    "tp::magic_enum"
+  ]
+}

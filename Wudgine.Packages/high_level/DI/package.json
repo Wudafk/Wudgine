@@ -1,0 +1,9 @@
+{
+  "name": "com.wudgine.di",
+  "version": "1.0.0",
+  "dependencies": {
+  },
+  "link_libraries": [
+    "w:DI"
+  ]
+}

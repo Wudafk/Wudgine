@@ -1,0 +1,15 @@
+{
+  "name": "com.wudgine.rendergraph.vulkan",
+  "version": "1.0.0",
+  "dependencies": {
+    "com.third_party.glm": "1.0.1",
+    "com.wudgine.core": "1.0.0",
+    "com.wudgine.asset": "1.0.0",
+    "com.wudgine.rendergraph": "1.0.0",
+    "com.wudgine.render.vulkan": "1.0.0",
+    "com.wudgine.ecs": "1.0.0"
+  },
+  "link_libraries": [
+    "w:RenderGraph.Vulkan"
+  ]
+}

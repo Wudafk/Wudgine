@@ -1,0 +1,1 @@
+export type DeltaTime = number;

@@ -1,0 +1,7 @@
+{
+  "name": "com.third_party.ultralight",
+  "version": "main",
+  "link_libraries": [
+    "tp::Ultralight"
+  ]
+}

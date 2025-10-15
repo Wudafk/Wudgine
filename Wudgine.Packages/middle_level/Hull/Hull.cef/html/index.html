@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <style>
+        body {
+            /* Полностью прозрачный фон */
+            background-color: transparent;
+            font-family: Arial, sans-serif;
+            color: #00D000;
+            -webkit-font-smoothing: antialiased; /* Сглаживание для светлого текста на темном фоне */
+            -moz-osx-font-smoothing: grayscale; /* Сглаживание для Firefox (для совместимости) */
+        }
+    </style>
+</head>
+<body>
+<script>
+    const entityContainer = document.createElement('div');
+    entityContainer.style.position = 'absolute';
+    entityContainer.style.top = '0';
+    entityContainer.style.left = '0';
+    document.body.appendChild(entityContainer);
+
+    const entityElements = new Map(); // id → DOM element
+
+    function updateUI(data) {
+        // Обновляем позицию прицела
+        const crosshair = document.getElementById('crosshair2');
+        crosshair.innerHTML = JSON.stringify(data);
+        // crosshair.style.top = data.y + 'px';
+        //
+        // Обновляем шкалу здоровья
+        // const healthBar = document.getElementById('health-bar');
+        // healthBar.style.width = data.health + '%';
+    }
+
+    // setTimeout(() => {
+    //
+    // }, 5000);
+
+    // // ✅ Сообщаем C++-коду, что мы готовы
+    // const message = { event: 'ready' };
+    // window.cefQuery({ request: JSON.stringify(message) });
+
+
+    let count = 0;
+    // ✅ Сообщаем C++-коду, что мы готовы
+    function sendReadyMessage() {
+        count++
+        const crosshair = document.getElementById('crosshair');
+        if (!crosshair) {
+            setTimeout(sendReadyMessage, 50);
+            return;
+        };
+        crosshair.innerHTML = "count = " + count;
+
+        // Проверяем, существует ли window.cefQuery
+        if (window.cefQuery) {
+            const message = { event: 'ready' };
+            crosshair.innerHTML = "2 count = " + count;
+
+            window.cefQuery({
+                request: JSON.stringify(message),
+                onSuccess: function(response) {
+                    console.log('Message sent successfully!');
+                },
+                onFailure: function(error_code, error_message) {
+                    console.error('Failed to send message:', error_message);
+                }
+            });
+            crosshair.innerHTML = "3 count = " + count;
+
+        } else {
+            // Если объект еще не готов, пытаемся снова через 50 мс
+            setTimeout(sendReadyMessage, 50);
+        }
+    }
+
+    // Запускаем проверку
+    sendReadyMessage();
+
+    function updateEntities(buffer) {
+        const crosshair = document.getElementById('crosshair3');
+
+        crosshair.innerHTML = "AHAHAHAHAHAH!!!!!";
+        // return;
+        const view = new DataView(buffer);
+        const stride = 16;
+        const count = buffer.byteLength / stride;
+
+        const activeIds = new Set();
+
+        for (let i = 0; i < count; i++) {
+            const offset = i * stride;
+            const x = view.getFloat32(offset, true);
+            const y = view.getFloat32(offset + 4, true);
+            const z = view.getFloat32(offset + 8, true);
+            const id = view.getUint32(offset + 12, true);
+
+            activeIds.add(id);
+
+            let el = entityElements.get(id);
+            if (!el) {
+                el = document.createElement('div');
+                el.style.position = 'absolute';
+                el.style.width = '100px';
+                el.style.height = '20px';
+                el.style.background = 'rgba(255, 0, 0, 0.5)';
+                el.style.color = '#0000ff';
+                el.style.textAlign = 'center';
+                el.style.lineHeight = '20px';
+                el.style.borderRadius = '4px';
+                el.innerText = `Entity ${id}`;
+                entityContainer.appendChild(el);
+                entityElements.set(id, el);
+            }
+
+            // Update position (example: scale x/y to screen coords)
+            el.style.transform = `translate(${x * 10}px, ${y * 10}px)`;
+        }
+
+        // Remove entities that are no longer present
+        for (const [id, el] of entityElements.entries()) {
+            if (!activeIds.has(id)) {
+                el.remove();
+                entityElements.delete(id);
+            }
+        }
+    }
+</script>
+
+<h1>Привет, Vulkan!</h1>
+<h1 id="qwe">CHECK 22222!</h1>
+<p>Я рендерюсь поверх вращающихся кубов.</p>
+<p id="crosshair">[crosshair]</p>
+<p id="crosshair2">[crosshair]</p>
+<p id="crosshair3">[crosshair]</p>
+</body>
+</html>

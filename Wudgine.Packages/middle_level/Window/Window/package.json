@@ -1,0 +1,7 @@
+{
+  "name": "com.wudgine.window",
+  "version": "1.0.0",
+  "link_libraries": [
+    "w:Window"
+  ]
+}

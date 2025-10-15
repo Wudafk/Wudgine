@@ -1,0 +1,14 @@
+{
+  "name": "com.wudgine.asset.material",
+  "version": "1.0.0",
+  "dependencies": {
+    "com.third_party.nlohmann_json": "3.12.0",
+    "com.third_party.glm": "1.0.1",
+    "com.wudgine.asset": "1.0.0",
+    "com.wudgine.asset.texture": "1.0.0",
+    "com.wudgine.asset.shader": "1.0.0"
+  },
+  "link_libraries": [
+    "w:Asset.Material"
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "name": "com.wudgine.utils",
+  "version": "1.0.0",
+  "dependencies": {
+    "com.third_party.entt": "1.0.0"
+  },
+  "link_libraries": [
+    "w:Utils"
+  ]
+}

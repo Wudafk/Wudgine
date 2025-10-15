@@ -1,0 +1,8 @@
+{
+  "name": "com.third_party.tinygltf",
+  "version": "2.9.6",
+  "has_install_scripts": true,
+  "link_libraries": [
+    "tp::tinygltf"
+  ]
+}

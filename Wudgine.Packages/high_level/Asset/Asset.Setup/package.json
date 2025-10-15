@@ -1,0 +1,13 @@
+{
+  "name": "com.wudgine.asset.setup",
+  "version": "1.0.0",
+  "dependencies": {
+    "com.wudgine.asset.texture": "1.0.0",
+    "com.wudgine.asset.shader": "1.0.0",
+    "com.wudgine.asset.material": "1.0.0",
+    "com.wudgine.asset.mesh": "1.0.0"
+  },
+  "link_libraries": [
+    "w:Asset.Setup"
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "name": "com.wudgine.math",
+  "version": "1.0.0",
+  "dependencies": {
+    "com.third_party.glm": "1.0.1"
+  },
+  "link_libraries": [
+    "w:Math"
+  ]
+}

@@ -1,0 +1,3 @@
+add_library(WudgineRenderGraphInterface INTERFACE)
+
+add_subdirectory(RenderGraph)

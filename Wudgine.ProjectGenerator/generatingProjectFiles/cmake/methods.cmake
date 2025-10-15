@@ -59,11 +59,11 @@ macro(PreRegisterLibraryObjectAuto targetName p_targetRootDir p_thirdSide)
     message(STATUS "SOURCE_FILES = ${SOURCE_FILES}")
     # ===
 
-    add_library(${targetName}_${p_thirdSide}_OBJECT OBJECT ${SOURCE_FILES})
+    add_library(Wudgine.${targetName}_${p_thirdSide}_OBJECT OBJECT ${SOURCE_FILES})
 
-    ConfigureWudgineTargetBinding(${targetName} ${targetName}_${p_thirdSide}_OBJECT OBJECT ${p_thirdSide} ${p_targetRootDir} ${ARGN})
+    ConfigureWudgineTargetBinding(${targetName} Wudgine.${targetName}_${p_thirdSide}_OBJECT OBJECT ${p_thirdSide} ${p_targetRootDir} ${ARGN})
 
-    ConfigureWudgineTargetOutput(${targetName}_${p_thirdSide}_OBJECT ${p_thirdSide} ${ARGN})
+    ConfigureWudgineTargetOutput(Wudgine.${targetName}_${p_thirdSide}_OBJECT ${p_thirdSide} ${ARGN})
 endmacro()
 
 # Поместите эту функцию в начало вашего CMakeLists.txt
@@ -255,11 +255,11 @@ macro(LibraryAuto targetName p_thirdSide libraryType p_targetRootDir)
             ${ARGN}
     )
     message(STATUS "1 LibraryAuto targetName = ${targetName}; ARGN = ${ARGN}")
-    add_library(${targetName}_${p_thirdSide}_${libraryType} ${libraryType} $<TARGET_OBJECTS:${targetName}_${p_thirdSide}_OBJECT>)
+    add_library("Wudgine.${targetName}_${p_thirdSide}_${libraryType}" ${libraryType} $<TARGET_OBJECTS:Wudgine.${targetName}_${p_thirdSide}_OBJECT>)
 
-    ConfigureWudgineTargetBinding(${targetName} ${targetName}_${p_thirdSide}_${libraryType} ${libraryType} ${p_thirdSide} ${p_targetRootDir} ${ARGN})
+    ConfigureWudgineTargetBinding("Wudgine.${targetName}" "Wudgine.${targetName}_${p_thirdSide}_${libraryType}" ${libraryType} ${p_thirdSide} ${p_targetRootDir} ${ARGN})
 
-    ConfigureWudgineTargetOutput(${targetName}_${p_thirdSide}_${libraryType} ${p_thirdSide} ${ARGN})
+    ConfigureWudgineTargetOutput("Wudgine.${targetName}_${p_thirdSide}_${libraryType}" ${p_thirdSide} ${ARGN})
 endmacro()
 
 
@@ -316,12 +316,12 @@ macro(Library targetName p_thirdSide)
     message(STATUS "ARGN = ${ARGN}")
 
     if (NOT TARGET "Wudgine.${targetName}_${p_thirdSide}_OBJECT")
-        PreRegisterLibraryObjectAuto("Wudgine.${targetName}" ${CMAKE_CURRENT_SOURCE_DIR} ${p_thirdSide}
+        PreRegisterLibraryObjectAuto(${targetName} ${CMAKE_CURRENT_SOURCE_DIR} ${p_thirdSide}
                 ${ARGN}
         )
     endif ()
     message(STATUS "1 Library targetName = ${targetName}; ARGN = ${ARGN}")
-    LibraryAuto("Wudgine.${targetName}" ${p_thirdSide} ${LIB_OPTIONS_LIBRARY_TYPE} ${CMAKE_CURRENT_SOURCE_DIR} ${ARGN})
+    LibraryAuto(${targetName} ${p_thirdSide} ${LIB_OPTIONS_LIBRARY_TYPE} ${CMAKE_CURRENT_SOURCE_DIR} ${ARGN})
 
     add_library("w:${targetName}" ALIAS "Wudgine.${targetName}_default_${LIBRARIES_BUILD_TYPE}")
 endmacro()

@@ -45,17 +45,19 @@ set_target_properties(WudgineProjectPackages PROPERTIES
         "${WUDGINE_PACKAGES_LINK_LIBS}" # Передаем список библиотек для линковщика
 )
 
+string(REPLACE " " "_" TargetName "${ProjectName}")
+
 file(GLOB_RECURSE PROJECT_SOURCES "${CMAKE_SOURCE_DIR}/assets/**/*.cpp")
-add_executable(WudgineProject ${PROJECT_SOURCES})
+add_executable(${TargetName} ${PROJECT_SOURCES})
 
 target_include_directories(
-        WudgineProject
+        ${TargetName}
         PUBLIC
         "${CMAKE_SOURCE_DIR}/assets"
 )
 
 target_link_libraries(
-        WudgineProject
+        ${TargetName}
         PUBLIC
         WudgineProjectPackages
 )
@@ -63,7 +65,7 @@ target_link_libraries(
 #===
 
 
-set_target_properties(WudgineProject PROPERTIES
+set_target_properties(${TargetName} PROPERTIES
         # Путь для Debug
         RUNTIME_OUTPUT_DIRECTORY_DEBUG    "${CMAKE_BINARY_DIR}/bin"
         # Путь для Release
@@ -76,7 +78,7 @@ set_target_properties(WudgineProject PROPERTIES
 # Они будут идти в папку /lib/ ОТНОСИТЕЛЬНО папки сборки.
 set(LIB_OUTPUT_DIR "${CMAKE_BINARY_DIR}/lib")
 
-set_target_properties(WudgineProject PROPERTIES
+set_target_properties(${TargetName} PROPERTIES
         # Для динамических библиотек
         LIBRARY_OUTPUT_DIRECTORY_DEBUG    "${LIB_OUTPUT_DIR}"
         LIBRARY_OUTPUT_DIRECTORY_RELEASE  "${LIB_OUTPUT_DIR}"

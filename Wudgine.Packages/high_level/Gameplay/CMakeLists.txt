@@ -1,8 +1,8 @@
-RequireThirdParty(tp::entt)
-
 Library(Gameplay default
         SOURCES
         src/**/*.cpp
+        "src/Gameplay/Library/LibraryModule.cpp"
+        "src/Gameplay/PositionMetadata.cpp"
         PUBLIC_INCLUDE_DIRS
         ./include
         PRIVATE_LINK_LIBS
@@ -12,11 +12,7 @@ Library(Gameplay default
         w:Math
         w:ECS
 )
-#//TODO:
-target_sources(Wudgine.Gameplay_default_SHARED PRIVATE
-        "src/Gameplay/Library/LibraryModule.cpp"
-        "src/Gameplay/PositionMetadata.cpp"
-)
+
 #Library(Gameplay Godot
 #        SOURCES
 #        src/**/*.cpp

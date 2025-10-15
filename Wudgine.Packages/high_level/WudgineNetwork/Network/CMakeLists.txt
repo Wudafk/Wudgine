@@ -1,5 +1,3 @@
-RequireThirdParty(tp::enet)
-
 Library(Network default
         SOURCES
         src/**/*.cpp
@@ -12,7 +10,6 @@ Library(Network default
         w:ECS
         w:Gameplay
 )
-add_library(w:Network ALIAS Network_default_SHARED)
 
 #Library(Network Godot
 #        SOURCES

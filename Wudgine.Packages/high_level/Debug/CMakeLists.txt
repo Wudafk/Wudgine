@@ -1,14 +1,3 @@
-#include(${PROJECT_SOURCE_DIR}/deps/magic_enum/magic_enum.cmake)
-RequireThirdParty(tp::magic_enum)
-
-#file(GLOB_RECURSE SOURCE_FILES "src/*.cpp")
-#add_library(Debug_default_SHARED ${SOURCE_FILES})
-#target_include_directories(Debug_default_SHARED PUBLIC ./include)
-#target_link_libraries(Debug_default_SHARED PUBLIC tp::magic_enum)
-#target_compile_definitions(Debug_default_SHARED PUBLIC GODOT_BUILD=0)
-#target_compile_options(Debug_default_SHARED PUBLIC -Wno-error)
-
-#add_library(w:Debug ALIAS Debug_default_SHARED)
 
 Library(Debug default
         SOURCES
@@ -22,7 +11,6 @@ Library(Debug default
         PUBLIC_LINK_LIBS tp::magic_enum
         COMPILE_DEFINITIONS GODOT_BUILD=0 W_DEBUG_BUILD=1
 )
-add_library(w:Debug ALIAS Debug_default_SHARED)
 
 #
 #Library(Debug Godot STATIC

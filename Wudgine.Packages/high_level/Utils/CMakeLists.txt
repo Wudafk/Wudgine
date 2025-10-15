@@ -1,14 +1,11 @@
-RequireThirdParty(tp::entt)
-
 Library(Utils default
         SOURCES
         src/**/*.cpp
         PUBLIC_INCLUDE_DIRS
         ./include
         PRIVATE_LINK_LIBS
-        PUBLIC_LINK_LIBS Debug_default_SHARED tp::entt
+        PUBLIC_LINK_LIBS tp::entt w:Debug
 )
-add_library(w:Utils ALIAS Utils_default_SHARED)
 
 #Library(Utils Godot
 #        SOURCES
@@ -24,6 +21,6 @@ Executable(Utils_Tests default
         tests/Tests.cpp
         PRIVATE_INCLUDE_DIRS
         PUBLIC_INCLUDE_DIRS
-        PRIVATE_LINK_LIBS Utils_default_SHARED
+        PRIVATE_LINK_LIBS w:Utils
         PUBLIC_LINK_LIBS
 )

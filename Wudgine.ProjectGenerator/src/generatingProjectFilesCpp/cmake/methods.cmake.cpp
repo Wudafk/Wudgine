@@ -7,6 +7,7 @@ const std::map<std::string, std::string> methods_cmake = {
     },
     {
         "content", R"raw(
+
 set(_lib_keys
         SOURCES
         PRIVATE_INCLUDE_DIRS
@@ -306,6 +307,8 @@ macro(ExecutableAuto targetName p_thirdSide p_targetRootDir)
     # ... другие настройки ...
 endmacro()
 
+set(LIBRARIES_BUILD_TYPE "SHARED")
+
 macro(Library targetName p_thirdSide)
     cmake_parse_arguments(
             "LIB_OPTIONS"
@@ -315,7 +318,7 @@ macro(Library targetName p_thirdSide)
             ${ARGN}
     )
     if (NOT LIB_OPTIONS_LIBRARY_TYPE)
-        set(LIB_OPTIONS_LIBRARY_TYPE "SHARED")
+        set(LIB_OPTIONS_LIBRARY_TYPE "${LIBRARIES_BUILD_TYPE}")
     endif ()
 
     message(STATUS "LIB_OPTIONS_LIBRARY_TYPE = ${LIB_OPTIONS_LIBRARY_TYPE}")
@@ -327,7 +330,9 @@ macro(Library targetName p_thirdSide)
         )
     endif ()
     message(STATUS "1 Library targetName = ${targetName}; ARGN = ${ARGN}")
-    LibraryAuto(${targetName} ${p_thirdSide} ${LIB_OPTIONS_LIBRARY_TYPE} ${CMAKE_CURRENT_SOURCE_DIR} ${ARGN})
+    LibraryAuto("Wudgine.${targetName}" ${p_thirdSide} ${LIB_OPTIONS_LIBRARY_TYPE} ${CMAKE_CURRENT_SOURCE_DIR} ${ARGN})
+
+    add_library("w:${targetName}" ALIAS "Wudgine.${targetName}_default_${LIBRARIES_BUILD_TYPE}")
 endmacro()
 
 
@@ -337,6 +342,7 @@ macro(Executable targetName p_thirdSide)
             "${ARGN}"
     )
 endmacro()
+
 )raw"
     }
 };

@@ -12,4 +12,3 @@ Library(Hull default
         w:Shell
         w:JSBridge.Ultralight
 )
-add_library(w:Hull ALIAS Hull_default_SHARED)

@@ -198,6 +198,7 @@ public:
     }
     void Run(const std::function<void()>& onRun, const std::function<void(double deltaTime)>& onUpdate) {
         _w();
+        DEBUG::Log("7-1-2 OK");
 
         auto renderer = m_containerContext->GetRenderer();
         auto renderGraph = m_containerContext->GetRenderGraph();
@@ -342,6 +343,8 @@ public:
                                                  Math::vec4(1.0f, 1.0f, 1.0f, 0.5f),
                                                  0.9f
         );
+
+        DEBUG::Log("7-2 OK");
 
         onRun();
 

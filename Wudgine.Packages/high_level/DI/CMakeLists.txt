@@ -5,11 +5,10 @@ Library(DI default
         ./include
         PRIVATE_LINK_LIBS
         PUBLIC_LINK_LIBS
-        Debug_default_SHARED
+        w:Debug
         COMPILE_OPTIONS
         -frtti
 )
-add_library(w:DI ALIAS DI_default_SHARED)
 
 #Library(DI Godot
 #        SOURCES

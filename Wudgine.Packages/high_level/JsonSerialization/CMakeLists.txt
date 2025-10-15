@@ -1,6 +1,3 @@
-RequireThirdParty(tp::entt)
-RequireThirdParty(tp::nlohmann_json)
-
 Library(JsonSerialization default
         SOURCES
         src/**/*.cpp
@@ -10,7 +7,6 @@ Library(JsonSerialization default
         PRIVATE_LINK_LIBS
         PUBLIC_LINK_LIBS w:Debug w:Utils w:DI w:ECS w:Gameplay tp::nlohmann_json tp::entt
 )
-add_library(w:JsonSerialization ALIAS JsonSerialization_default_SHARED)
 
 #Library(JsonSerialization Godot
 #        SOURCES

@@ -13,11 +13,10 @@ Library(Gameplay default
         w:ECS
 )
 #//TODO:
-target_sources(Gameplay_default_SHARED PRIVATE
+target_sources(Wudgine.Gameplay_default_SHARED PRIVATE
         "src/Gameplay/Library/LibraryModule.cpp"
         "src/Gameplay/PositionMetadata.cpp"
 )
-add_library(w:Gameplay ALIAS Gameplay_default_SHARED)
 #Library(Gameplay Godot
 #        SOURCES
 #        src/**/*.cpp

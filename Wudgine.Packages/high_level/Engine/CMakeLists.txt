@@ -13,7 +13,6 @@ Library(Engine default
         w:JsonSerialization
         w:Network
 )
-add_library(w:Engine ALIAS Engine_default_SHARED)
 
 
 #Library(Wudgine Godot

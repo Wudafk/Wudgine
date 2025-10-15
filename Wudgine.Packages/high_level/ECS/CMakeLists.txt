@@ -19,7 +19,6 @@ Library(ECS default
         w:Debug
         w:Utils
 )
-add_library(w:ECS ALIAS ECS_default_SHARED)
 #target_link_libraries(ECS_default_SHARED PUBLIC c++23)
 #Library(ECS Godot
 #        SOURCES

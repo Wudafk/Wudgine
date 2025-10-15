@@ -1,28 +1,9 @@
-set(LibraryName "Wudgine.Runtime")
-set(LibraryAliasName "w:Runtime")
-
-file(GLOB_RECURSE SOURCE_FILES "src/**/*.cpp" "src/**/*.mm")
-add_library(${LibraryName} SHARED ${SOURCE_FILES})
-target_include_directories(${LibraryName} PUBLIC ./include)
-target_link_libraries(${LibraryName} PUBLIC w:Debug w:ECS w:Container w:Graphics w:Render w:RenderGraph w:Engine w:Asset w:Asset.Setup )
-#target_compile_definitions(${LibraryName} PUBLIC GODOT_BUILD=0)
-target_compile_options(${LibraryName} PUBLIC -Wno-error)
-
-add_library("${LibraryAliasName}" ALIAS ${LibraryName})
-
-# ===========
-
-if (APPLE)
-    set(WUDGINE_CURRENT_BUILD_LIB_PATH "${CMAKE_SOURCE_DIR}/.build/${CMAKE_BUILD_TYPE}/lib")
-    # set(WUDGINE_CURRENT_BUILD_LIB_PATH "${CMAKE_SOURCE_DIR}/.build/${CMAKE_BUILD_TYPE}/bin/Wudgine.Hull.app/Contents/lib")
-endif()
-
-set_target_properties(${LibraryName} PROPERTIES
-        LIBRARY_OUTPUT_DIRECTORY "${WUDGINE_CURRENT_BUILD_LIB_PATH}"
-        ARCHIVE_OUTPUT_DIRECTORY "${WUDGINE_CURRENT_BUILD_LIB_PATH}"
+Library(Runtime default
+        SOURCES
+        src/**/*.cpp
+        PUBLIC_INCLUDE_DIRS
+        ./include
+        PRIVATE_LINK_LIBS
+        PUBLIC_LINK_LIBS
+        w:Debug w:ECS w:Container w:Graphics w:Render w:RenderGraph w:Engine w:Asset w:Asset.Setup
 )
-message(STATUS "WUDGINE_CURRENT_BUILD_LIB_PATH = ${WUDGINE_CURRENT_BUILD_LIB_PATH}")
-#install(TARGETS ${LibraryName}
-#        DESTINATION ${CURRENT_BUILD_LIBRARIES_PATH})
-
-# ===========

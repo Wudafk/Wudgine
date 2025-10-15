@@ -3,6 +3,7 @@
 #include <filesystem>
 #include <fstream>
 #include <map>
+#include <vector>
 
 #include "generatingProjectFilesCpp/assets/include/systems/CameraSystem.hpp.cpp"
 #include "generatingProjectFilesCpp/assets/include/systems/CircularMotionSystem.hpp.cpp"
@@ -20,8 +21,7 @@
 
 namespace fs = std::filesystem;
 
-// Получаем и сохраняем абсолютный путь к корню проекта
-fs::path PROJECT_ROOT_DIR = fs::current_path();
+fs::path G_CURRENT_PROJECT_ROOT;
 
 const std::string LIBRARY_ROOT_DIR = ".library";
 
@@ -51,7 +51,7 @@ bool writeContentToFile(const std::map<std::string, std::string>& file_data) {
     const std::string& content = content_it->second;
 
     // 2. Работа с путем (требуется C++17)
-    std::filesystem::path file_path(PROJECT_ROOT_DIR.string() + "/" + relative_path_str);
+    std::filesystem::path file_path(G_CURRENT_PROJECT_ROOT.string() + "/" + relative_path_str);
     std::filesystem::path dir_path = file_path.parent_path();
 
     // 3. Создание директорий, если они не существуют
@@ -144,27 +144,45 @@ bool writeContentToFile(const std::map<std::string, std::string>& file_data) {
     return true;
 }
 
-void runCreateCommand(const std::string& projectPath) {
-    PROJECT_ROOT_DIR = projectPath;
-    std::cout << "=== Запуск команды 'create' ===" << std::endl;
-    std::cout << "Корневой каталог проекта: " << projectPath << std::endl;
 
+// Список всех файлов для генерации
+const std::vector<std::map<std::string, std::string>> PROJECT_FILES_TO_GENERATE = {
+    CameraSystem_hpp,
+    CircularMotionSystem_hpp,
+    SpinSystem_hpp,
+    main_cpp,
+    CMakeLists_txt,
+    includeDeps_cmake,
+    environment_cmake,
+    methods_cmake,
+    project_cmake,
+    MainCMakeLists_txt, // Главный CMakeLists.txt
+    CMakePresets_json,
+    packages_json
+};
 
-    writeContentToFile(CameraSystem_hpp);
-    writeContentToFile(CircularMotionSystem_hpp);
-    writeContentToFile(SpinSystem_hpp);
+bool runCreateCommand(const fs::path& projectPath) {
+    G_CURRENT_PROJECT_ROOT = projectPath;
+    std::cout << "✨ === Запуск команды 'create' ===" << std::endl;
+    std::cout << "Корневой каталог проекта: " << G_CURRENT_PROJECT_ROOT.string() << std::endl;
 
-    writeContentToFile(main_cpp);
+    bool all_success = true;
 
-    writeContentToFile(CMakeLists_txt);
-    writeContentToFile(includeDeps_cmake);
-    writeContentToFile(environment_cmake);
-    writeContentToFile(methods_cmake);
-    writeContentToFile(project_cmake);
+    // Итерируем по всем файлам для генерации
+    for (const auto& file_data : PROJECT_FILES_TO_GENERATE) {
+        if (!writeContentToFile(file_data)) {
+            all_success = false;
+            // Продолжаем, чтобы увидеть все ошибки, но можем и выйти: return false;
+        }
+    }
 
-    writeContentToFile(MainCMakeLists_txt);
-    writeContentToFile(CMakePresets_json);
-    writeContentToFile(packages_json);
+    if (all_success) {
+        std::cout << "\n✅ Проект успешно создан в: " << G_CURRENT_PROJECT_ROOT.string() << std::endl;
+    } else {
+        std::cout << "\n❌ ВНИМАНИЕ: Проект создан, но произошли ошибки при записи некоторых файлов." << std::endl;
+    }
+
+    return all_success;
 }
 
 int main(int argc, char* argv[]) {
@@ -182,7 +200,7 @@ int main(int argc, char* argv[]) {
                     [](unsigned char c){ return std::tolower(c); });
 
     if (command == "create") {
-        std::filesystem::path projectPath = PROJECT_ROOT_DIR;
+        std::filesystem::path projectPath = fs::current_path();
         std::cout << "argc len = " << argc << std::endl;
         if (argc > 2) projectPath = argv[2];
         std::cout << "projectPath = " << projectPath << std::endl;

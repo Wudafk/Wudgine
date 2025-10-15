@@ -94,6 +94,7 @@ void WudgineShell::Run(const std::function<void()>& onRun, const std::function<v
 //    WudgineContainerContext_Internal* wudgineContainerContextInternal = static_cast<WudgineContainerContext_Internal*>(&wudgineContainerContext);
 //    m_wudgineContainerContext->SetUpdateCallback();
 //    m_self = this->shared_from_this();
+    DEBUG::Log("7-1 OK");
 
 #if BUILD_RUNTIME
 //    m_wudgineRuntime = std::make_unique<WudgineRuntime>(std::static_pointer_cast<WudgineContainerContext>(p_wudgineContainerContext));

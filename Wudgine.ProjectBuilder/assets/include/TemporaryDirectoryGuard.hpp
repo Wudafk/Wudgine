@@ -19,7 +19,7 @@ namespace { // Анонимное пространство имен для со�
         ~TemporaryDirectoryGuard() {
             if (fs::exists(path_)) {
                 std::error_code ec;
-                fs::remove_all(path_, ec);
+                // fs::remove_all(path_, ec);
                 if (ec) {
                     std::cerr << "      ⚠️  Предупреждение: не удалось удалить временную директорию '"
                               << path_.string() << "': " << ec.message() << std::endl;

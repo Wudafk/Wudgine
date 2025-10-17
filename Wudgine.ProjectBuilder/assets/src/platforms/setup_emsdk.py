@@ -103,8 +103,8 @@ def main(install_dir_str):
     print("-----------------------------------------------------------------")
 
 
-    sdk_path = "/Users/novaeiz/Wudafk/GameDev/Wudgine/Wudgine.Hub/.library/emsdk/emsdk-main"
-    print(sdk_path)
+    # sdk_path = "/Users/novaeiz/Wudafk/GameDev/Wudgine/Wudgine.Hub/.library/emsdk/emsdk-main"
+    # print(sdk_path)
     return 0
 
 if __name__ == "__main__":

@@ -3,9 +3,184 @@
 
 namespace {
     // КОНСТАНТЫ С КОДОМ ВАШИХ СКРИПТОВ
-    const std::string build_logic_script = R"cmake(...)cmake";
-    const std::string generate_plist_script = R"cmake(...)cmake";
-    const std::string run_fixup_bundle_script = R"cmake(...)cmake";
+    const std::string macos_bundle_script = R"cmake(
+# ===================================================================
+# build_logic.cmake (Файл с логикой сборки)
+# ===================================================================
+# Этот файл выполняется из основного CMakeLists.txt и предполагает,
+# что все необходимые переменные (ProjectName, CMAKE_INSTALL_PREFIX,
+# platformName и т.д.) уже установлены.
+
+# --- Логика сборки бандла для macOS ---
+if (CMAKE_MACOSX_BUNDLE)
+    set(TargetName "${Project_Name}")
+    message(STATUS "Configuring '${TargetName}' as a macOS bundle.")
+
+    set_target_properties(${TargetName} PROPERTIES
+            MACOSX_BUNDLE TRUE
+            INSTALL_RPATH "@executable_path/../Frameworks"
+            MACOSX_BUNDLE_EXECUTABLE_NAME ${TargetName}
+    )
+
+    set_target_properties(Wudgine.Debug_default_SHARED PROPERTIES
+            INSTALL_NAME_DIR "@rpath"
+    )
+
+    set(CMAKE_LIBRARY_OUTPUT_DIRECTORY "${CMAKE_INSTALL_PREFIX}/${TargetName}.app/Contents/Frameworks")
+
+    # --- Пользовательская цель для создания .app бандла ---
+    set(LIB_TARGET Wudgine.Debug_default_SHARED)
+    set(LIB_FILE_NAME "$<TARGET_FILE_NAME:${LIB_TARGET}>")
+    set(COPIED_LIB_PATH "${CMAKE_INSTALL_PREFIX}/${TargetName}.app/Contents/Frameworks/${LIB_FILE_NAME}")
+    set(INFO_PLIST_PATH "${CMAKE_INSTALL_PREFIX}/${TargetName}.app/Contents/Info.plist")
+
+    add_custom_target(create_bundle
+            DEPENDS ${TargetName} ${LIB_TARGET}
+
+            COMMAND ${CMAKE_COMMAND} -E make_directory "${CMAKE_INSTALL_PREFIX}/${TargetName}.app/Contents/MacOS"
+            COMMAND ${CMAKE_COMMAND} -E make_directory "${CMAKE_INSTALL_PREFIX}/${TargetName}.app/Contents/Frameworks"
+
+            COMMAND ${CMAKE_COMMAND} -E copy_if_different
+            $<TARGET_FILE:${TargetName}>
+            "${CMAKE_INSTALL_PREFIX}/${TargetName}.app/Contents/MacOS/${TargetName}"
+
+            COMMAND ${CMAKE_COMMAND} -E copy_if_different
+            $<TARGET_FILE:${LIB_TARGET}>
+            "${CMAKE_INSTALL_PREFIX}/${TargetName}.app/Contents/Frameworks/"
+
+            COMMAND ${CMAKE_COMMAND}
+            -DTARGET_NAME=${TargetName}
+            -DPLIST_PATH="${INFO_PLIST_PATH}"
+            -P "${CMAKE_CURRENT_SOURCE_DIR}/.cmake2/generate_plist.cmake"
+
+            COMMAND ${CMAKE_COMMAND}
+            -DEXEC_NAME=${TargetName}
+            -DINSTALL_PATH=${CMAKE_INSTALL_PREFIX}
+            -DCOPIED_LIB_PATH="${COPIED_LIB_PATH}"
+            -DNEW_LIB_NAME="@rpath/${LIB_FILE_NAME}"
+            -P "${CMAKE_CURRENT_SOURCE_DIR}/.cmake2/run_fixup_bundle.cmake"
+
+            COMMAND /usr/bin/codesign --force --deep --sign -
+            "${CMAKE_INSTALL_PREFIX}/${TargetName}.app"
+    )
+endif()
+)cmake";
+    const std::string generate_plist_script = R"cmake(
+# Генерирует минимально необходимый Info.plist
+# Переменные: TARGET_NAME, PLIST_PATH
+
+set(PLIST_CONTENT "<?xml version=\"1.0\" encoding=\"UTF-8\"?>
+<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">
+<plist version=\"1.0\">
+<dict>
+    <key>CFBundleExecutable</key>
+    <string>${TARGET_NAME}</string>
+    <key>CFBundleIdentifier</key>
+    <string>com.wudgine.hub</string>
+    <key>CFBundlePackageType</key>
+    <string>APPL</string>
+    <key>CFBundleSignature</key>
+    <string>????</string>
+    <key>CFBundleName</key>
+    <string>${TARGET_NAME}</string>
+</dict>
+</plist>
+")
+
+file(WRITE "${PLIST_PATH}" "${PLIST_CONTENT}")
+message(STATUS "Info.plist сгенерирован в: ${PLIST_PATH}")
+
+)cmake";
+    const std::string run_fixup_bundle_script = R"cmake(
+# Этот скрипт вызывается custom target после копирования файлов
+# Он отвечает за исправление install_name_tool и запуск fixup_bundle
+# для автоматического копирования сторонних зависимостей.
+#
+# Переменные, переданные из CMakeLists:
+# EXEC_NAME: Имя исполняемого файла (например, Wudgine.Hub)
+# INSTALL_PATH: Путь к папке .build/macos
+# COPIED_LIB_PATH: Абсолютный путь к скопированной собственной библиотеке (.app/Contents/Frameworks/libWudgine.Debug_default_SHARED.dylib)
+# NEW_LIB_NAME: Правильное имя ссылки для библиотеки (@rpath/libWudgine.Debug_default_SHARED.dylib)
+
+# Настраиваем переменные для удобства
+set(APP_BUNDLE_EXECUTABLE "${INSTALL_PATH}/${EXEC_NAME}.app/Contents/MacOS/${EXEC_NAME}")
+set(APP_BUNDLE_FRAMEWORKS "${INSTALL_PATH}/${EXEC_NAME}.app/Contents/Frameworks")
+
+message(STATUS "Starting manual fixup process for bundle: ${APP_BUNDLE_EXECUTABLE}")
+
+# ---------------------------------------------------------------
+# ШАГ 1: ИСПРАВЛЕНИЕ ID СОБСТВЕННОЙ БИБЛИОТЕКИ (ОБЯЗАТЕЛЬНО)
+# ---------------------------------------------------------------
+# Устанавливаем ID библиотеки в @rpath/... (относительный путь),
+# чтобы бандл работал после перемещения и fixup_bundle видел правильное имя.
+message(STATUS "[FIXUP] Исправление ID библиотеки: ${COPIED_LIB_PATH} -> ${NEW_LIB_NAME}")
+
+execute_process(
+    COMMAND install_name_tool -id "${NEW_LIB_NAME}" "${COPIED_LIB_PATH}"
+    RESULT_VARIABLE EXEC_RESULT
+    OUTPUT_VARIABLE EXEC_OUTPUT
+    ERROR_VARIABLE EXEC_ERROR
+)
+if(EXEC_RESULT)
+    message(FATAL_ERROR "[FATAL] install_name_tool -id failed. Code: ${EXEC_RESULT}\nOutput: ${EXEC_OUTPUT}\nError: ${EXEC_ERROR}")
+endif()
+
+# ---------------------------------------------------------------
+# ШАГ 1.5: ИСПРАВЛЕНИЕ НЕПРАВИЛЬНОЙ ССЫЛКИ В ОСНОВНОМ ИСПОЛНЯЕМОМ ФАЙЛЕ (КРИТИЧЕСКО)
+# ---------------------------------------------------------------
+# Это устраняет ошибку, когда линкер прописывает неправильное имя (libWudgine.Debug.dylib)
+# вместо фактического имени (libWudgine.Debug_default_SHARED.dylib).
+set(OLD_NAME "@rpath/libWudgine.Debug.dylib")
+
+message(STATUS "[FIXUP] Исправление неверной ссылки в ${EXEC_NAME}: ${OLD_NAME} -> ${NEW_LIB_NAME}")
+
+# Выполняем -change, чтобы заменить неправильную ссылку.
+execute_process(
+    COMMAND install_name_tool -change "${OLD_NAME}" "${NEW_LIB_NAME}" "${APP_BUNDLE_EXECUTABLE}"
+    RESULT_VARIABLE EXEC_RESULT
+    OUTPUT_VARIABLE EXEC_OUTPUT
+    ERROR_VARIABLE EXEC_ERROR
+)
+# Примечание: Если ссылка уже исправлена или ее нет, install_name_tool может вернуть ненулевой код.
+# Мы не делаем FATAL_ERROR, так как это может быть ложноположительной ошибкой.
+if(EXEC_RESULT)
+    message(STATUS "[WARNING] install_name_tool -change завершился с кодом ${EXEC_RESULT}. Это может быть нормально, если ссылка уже исправлена или не найдена.")
+    message(STATUS "Output: ${EXEC_OUTPUT}")
+    message(STATUS "Error: ${EXEC_ERROR}")
+endif()
+
+
+# ---------------------------------------------------------------
+# ШАГ 2: ИСПОЛЬЗОВАНИЕ BundleUtilities/fixup_bundle
+# ---------------------------------------------------------------
+
+# Включаем BundleUtilities
+include(BundleUtilities)
+
+# Пути поиска (Сюда fixup_bundle заглянет для поиска сторонних зависимостей)
+set(SEARCH_DIRS
+    /opt/homebrew/lib
+    /usr/local/lib
+        /Users/novaeiz/Wudafk/GameDev/Wudgine/Wudgine.Hub/.library/.build/.build_cmake/Debug/.library/.cmake/deps/com.wudgine.debug/Debug/libWudgine.Debug.dylib
+    # Добавьте сюда путь к корневой папке вашего Vulkan/Ultralight SDK, если они не находятся в стандартных местах
+)
+
+message(STATUS "[BUNDLE] Запуск fixup_bundle. Идет копирование сторонних зависимостей (Vulkan, Ultralight, Homebrew и т.д.)...")
+
+# fixup_bundle:
+# 1. Проверяет исполняемый файл и его RPATH-зависимости.
+# 2. Копирует Homebrew-зависимости (SDL, Vulkan, Ultralight) в Frameworks.
+# 3. Рекурсивно исправляет RPATH во всех скопированных файлах.
+message(STATUS "OKISH path = ${INSTALL_PATH}/${EXEC_NAME}.app")
+fixup_bundle(
+    "${INSTALL_PATH}/${EXEC_NAME}.app" # Абсолютный путь к бандлу
+    ""             # Список плагинов (пусто)
+    "${SEARCH_DIRS}"
+)
+
+message(STATUS "[BUNDLE BUILD] fixup_bundle завершен. Сторонние библиотеки скопированы.")
+
+)cmake";
 
     // Вспомогательная функция для записи файла
     bool writeFile(const fs::path& path, const std::string& content) {
@@ -28,7 +203,7 @@ bool MacOSBuildPipeline::runProjectGeneration() {
 bool MacOSBuildPipeline::generateTemporaryFiles(const fs::path& tempDir) {
     std::cout << "      📝 Генерация временных CMake-скриптов для macOS..." << std::endl;
 
-    if (!writeFile(tempDir / "build_logic.cmake", build_logic_script) ||
+    if (!writeFile(tempDir / "macos_bundle.cmake", macos_bundle_script) ||
         !writeFile(tempDir / "generate_plist.cmake", generate_plist_script) ||
         !writeFile(tempDir / "run_fixup_bundle.cmake", run_fixup_bundle_script)) {
         return false;
@@ -41,17 +216,20 @@ bool MacOSBuildPipeline::generateTemporaryFiles(const fs::path& tempDir) {
 bool MacOSBuildPipeline::runCMakeAndCompile() {
     std::cout << "  [2/5] ⚔️  Компиляция проекта для платформы '" << platformName_ << "'..." << std::endl;
 
+    fs::path build_temp_dir = projectPath_ / ".library/.build_temp";
+    fs::path temp_scripts_dir = build_temp_dir / platformName_ / "generated_cmake_scripts";
     fs::path absolute_build_dir = projectPath_ / ".library/.build" / platformName_;
     std::string outputDir = (projectPath_ / "build" / platformName_).string(); // Например, новая папка
     std::string buildDirStr = absolute_build_dir.string();
 
-    fs::path temp_scripts_dir = absolute_build_dir / "generated_cmake_scripts";
+    fs::path generated_build_script = temp_scripts_dir / "macos_bundle.cmake";
 
     // Используем RAII-охранника, как и раньше
-    TemporaryDirectoryGuard scriptsGuard(temp_scripts_dir);
+    TemporaryDirectoryGuard scriptsGuard(build_temp_dir);
+    if (!fs::create_directories(temp_scripts_dir)) {} // Игнорируем ошибку, если уже существует
 
     // 1. ВЫЗЫВАЕМ УНИВЕРСАЛЬНЫЙ МЕТОД
-    if (!generateTemporaryFiles(scriptsGuard.path())) {
+    if (!generateTemporaryFiles(temp_scripts_dir)) {
         std::cerr << "      ❌ ОШИБКА: Не удалось сгенерировать временные скрипты CMake." << std::endl;
         return false;
     }
@@ -81,7 +259,7 @@ bool MacOSBuildPipeline::runCMakeAndCompile() {
             " -B " + buildDirStr +
             " -G Ninja -DCMAKE_RUNTIME_OUTPUT_DIRECTORY=\"" + outputDir + "\"" +
             " -DCMAKE_MACOSX_BUNDLE=TRUE" +
-            " -DGENERATED_SCRIPTS_DIR=\"" + temp_scripts_dir.string() + "\"" +
+            " -DGENERATED_BUILD_SCRIPT=\"" + generated_build_script.string() + "\"" +
             " -DCMAKE_BUILD_TYPE=Debug";
     if (!executeCommand(cmake_config_cmd, "Конфигурация CMake (macOS)")) {
         return false;

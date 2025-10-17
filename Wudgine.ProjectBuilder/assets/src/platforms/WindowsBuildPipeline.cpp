@@ -46,18 +46,20 @@ bool WindowsBuildPipeline::runCMakeAndCompile() {
 
     auto buildType = "Debug";
 
+    fs::path build_temp_dir = projectPath_ / ".library/.build_temp";
+    fs::path temp_scripts_dir = build_temp_dir / platformName_ / "generated_cmake_scripts";
     fs::path absolute_build_dir = projectPath_ / ".library/.build" / platformName_;
     std::string outputDir = (projectPath_ / "build" / buildType/ platformName_).string(); // Например, новая папка
-    fs::path temp_scripts_dir = absolute_build_dir / "temp_config";
 
-    TemporaryDirectoryGuard tempGuard(temp_scripts_dir);
+    TemporaryDirectoryGuard tempGuard(build_temp_dir);
+    if (!fs::create_directories(temp_scripts_dir)) {} // Игнорируем ошибку, если уже существует
 
     // 1. ВЫЗЫВАЕМ УНИВЕРСАЛЬНЫЙ МЕТОД
-    if (!generateTemporaryFiles(tempGuard.path())) {
+    if (!generateTemporaryFiles(temp_scripts_dir)) {
         return false;
     }
 
-    fs::path toolchainFile = tempGuard.path() / "toolchain-windows-x64.cmake";
+    fs::path toolchainFile = temp_scripts_dir / "toolchain-windows-x64.cmake";
     if (!fs::exists(toolchainFile)) {
         std::cerr << "      ❌ ОШИБКА: Toolchain-файл не был сгенерирован." << std::endl;
         return false;

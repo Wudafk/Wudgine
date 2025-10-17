@@ -5,7 +5,7 @@ Library(JsonSerialization default
         PUBLIC_INCLUDE_DIRS
         ./include
         PRIVATE_LINK_LIBS
-        PUBLIC_LINK_LIBS w:Debug w:Utils w:DI w:ECS w:Gameplay tp::nlohmann_json tp::entt
+        PUBLIC_LINK_LIBS w:Debug w:Utils w:DI w:ECS w:Gameplay tp::nlohmann_json tp::entt tp::JoltPhysics
 )
 
 #Library(JsonSerialization Godot

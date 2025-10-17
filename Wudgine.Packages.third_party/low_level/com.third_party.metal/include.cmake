@@ -1,7 +1,8 @@
 # Создаем интерфейсный таргет для Metal
 # Он будет использоваться только на платформе macOS.
+add_library(MetalInterface INTERFACE)
+
 if(APPLE)
-    add_library(MetalInterface INTERFACE)
 
     # Добавляем флаги для компоновщика, которые указывают на фреймворки
     target_link_libraries(MetalInterface INTERFACE
@@ -9,5 +10,5 @@ if(APPLE)
             "-framework QuartzCore"
     )
 
-    add_library(tp::Metal ALIAS MetalInterface)
 endif()
+add_library(tp::Metal ALIAS MetalInterface)

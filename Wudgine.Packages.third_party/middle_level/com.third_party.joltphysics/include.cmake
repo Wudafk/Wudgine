@@ -30,7 +30,7 @@ find_package_handle_standard_args(JoltPhysics DEFAULT_MSG
     JOLTPHYSICS_CONFIG_DIR
 )
 
-message(STATUS "JOLTPHYSICS_FOUND = ${JOLTPHYSICS_FOUND}")
+message(STATUS "JOLTPHYSICS_CONFIG_DIR = ${JOLTPHYSICS_CONFIG_DIR}")
 
 #add_library(JoltPhysics2 ALIAS Jolt::Jolt)
 #add_library(tp::Jolt ALIAS Jolt::Jolt)
@@ -39,8 +39,9 @@ message(STATUS "JOLTPHYSICS_FOUND = ${JOLTPHYSICS_FOUND}")
 # Проверяем, существует ли базовая цель до создания алиаса
 if(JOLTPHYSICS_FOUND)
     # Используем GLOBAL для установки переменной в глобальной области видимости
+    if (NOT TARGET tp::JoltPhysics)
     add_library(tp::JoltPhysics ALIAS Jolt::Jolt)
-
+    endif()
 #    if (NOT TARGET tp::JoltPhysics)
 #    add_library(tp::JoltPhysics ALIAS Jolt::Jolt)
 #    endif ()

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <tuple> // Необходим для std::tuple
+#include <memory>
 
 // namespace Wu::DI {
     // Базовый шаблон ConstructorArgs.

@@ -10,11 +10,8 @@
 #include <cstdlib>   // For std::free (used with unique_ptr)
 
 #include <cxxabi.h> // Для abi::__cxa_demangle
-#include <execinfo.h> // For backtrace, backtrace_symbols
-#include <dlfcn.h>   // For Dl_info (optional, but can provide more info)
 
-#include "ServerConfig.hpp"
-#include "../../../../ECS/include/ECS/World/WorldFactory.hpp"
+#include "ECS/World/WorldFactory.hpp"
 #include "Debug/Debug.hpp"
 
 #include "Network/api/iNetworkComponentSerializer.hpp"

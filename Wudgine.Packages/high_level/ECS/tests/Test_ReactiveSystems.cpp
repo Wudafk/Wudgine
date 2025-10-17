@@ -126,6 +126,3 @@ namespace Test_ReactiveSystems {
         return 0;
     }
 }
-
-    // CONSTRUCTOR_ARGS(Test_ReactiveSystems::PositionSystem, ECS::EntityManager);
-    CONSTRUCTOR_ARGS(Test_ReactiveSystems::VelocitySystem, ECS::EntityManager);

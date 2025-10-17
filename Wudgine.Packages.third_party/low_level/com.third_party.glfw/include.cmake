@@ -12,8 +12,28 @@ target_include_directories(GlfwInterface INTERFACE
 
 # Принудительно линкуем с библиотеками GLFW (для каждой ОС свои)
 if (WIN32)
-    # Пример для Windows
-    target_link_libraries(GlfwInterface INTERFACE "path/to/glfw.lib")
+    # Определите путь к скомпилированной библиотеке GLFW
+    # Предполагается, что вы скомпилировали libglfw3.a для Windows/MinGW
+    set(GLFW_STATIC_LIB_PATH "${GLFW_ROOT}/install/lib/libglfw3.a")
+
+#    # Системные зависимости Windows, необходимые для GLFW
+#    set(GLFW_WIN_LIBS
+#            kernel32
+#            user32
+#            gdi32
+#            winspool
+#            shell32
+#            ole32
+#            oleaut32
+#            uuid
+#            comdlg32
+#            advapi32
+#    )
+
+    target_link_libraries(GlfwInterface INTERFACE
+            "${GLFW_STATIC_LIB_PATH}"
+            ${GLFW_WIN_LIBS}
+    )
 elseif (APPLE)
     # Исправленный пример для macOS
     target_link_libraries(GlfwInterface INTERFACE

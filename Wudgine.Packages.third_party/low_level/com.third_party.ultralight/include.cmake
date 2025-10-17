@@ -12,7 +12,10 @@ target_include_directories(UltralightInterface INTERFACE
         ${Ultralight_INCLUDE_DIRS}
 )
 
+#set(UL_PLATFORM "windows")
+
 # Используем платформенные проверки для линковки правильных библиотек.
+#if(UL_PLATFORM MATCHES "macos")
 if (APPLE)
     # Линковка для macOS
     set(Ultralight_LIBRARIES "${ULTRALIGHT_SDK_ROOT}/bin")
@@ -22,6 +25,7 @@ if (APPLE)
             ${Ultralight_LIBRARIES}/libAppCore.dylib
             ${Ultralight_LIBRARIES}/libWebCore.dylib
     )
+#elseif(UL_PLATFORM MATCHES "windows")
 elseif (WIN32)
     # Линковка для Windows
     set(Ultralight_LIBRARIES "${ULTRALIGHT_SDK_ROOT}/bin")
@@ -29,7 +33,7 @@ elseif (WIN32)
             ${Ultralight_LIBRARIES}/UltralightCore.lib
             ${Ultralight_LIBRARIES}/Ultralight.lib
             ${Ultralight_LIBRARIES}/AppCore.lib
-            ${Ultralight_LIBRARIES}/libWebCore.dylib
+            ${Ultralight_LIBRARIES}/WebCore.lib
             # Дополнительные зависимости для Windows
             ws2_32.lib
             gdi32.lib

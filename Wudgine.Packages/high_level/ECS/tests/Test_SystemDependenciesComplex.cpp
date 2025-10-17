@@ -182,8 +182,3 @@ namespace Test_SystemDependenciesComplex {
 
     }
 }
-
-CONSTRUCTOR_ARGS(Test_SystemDependenciesComplex::PhysicsSystem);
-CONSTRUCTOR_ARGS(Test_SystemDependenciesComplex::RenderSystem);
-CONSTRUCTOR_ARGS(Test_SystemDependenciesComplex::UISystem);
-CONSTRUCTOR_ARGS(Test_SystemDependenciesComplex::FinalSystem);

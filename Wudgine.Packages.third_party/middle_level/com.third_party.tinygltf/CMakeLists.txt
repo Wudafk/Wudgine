@@ -7,6 +7,6 @@ if(NOT EXISTS "${TINYGLTF_SUBMODULE_PATH}/CMakeLists.txt")
 endif()
 
 message(STATUS)
-add_subdirectory(${TINYGLTF_SUBMODULE_PATH} ${THIRD_PARTY_DEPS_SOURCES_DIR}/tinygltf)
+add_subdirectory(${TINYGLTF_SUBMODULE_PATH} ${THIRD_PARTY_DEPS_SOURCES_DIR}/com.third_party.tinygltf.source)
 
 add_library(tp::tinygltf ALIAS tinygltf)

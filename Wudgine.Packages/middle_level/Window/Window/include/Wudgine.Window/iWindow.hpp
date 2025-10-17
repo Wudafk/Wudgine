@@ -28,9 +28,9 @@ protected:
     void* m_window_;
     void* m_nativeHandle;
 #elif defined(_WIN32)
-    HWND m_hwnd_;
-    HINSTANCE m_hInstance_;
-    static LRESULT CALLBACK WndProc(HWND, UINT, WPARAM, LPARAM);
+    void* m_app_;
+    void* m_window_;
+    void* m_nativeHandle;
 #endif
 };
 

@@ -4,7 +4,7 @@
 set -e
 
 echo "--- Processing nlohmann_json ---"
-JSON_NAME="com.third_party.nlohmann-json.source" # Уточнил имя, так как папка называется 'json'
+JSON_NAME="com.third_party.nlohmann_json.source" # Уточнил имя, так как папка называется 'json'
 JSON_URL="https://github.com/nlohmann/json"
 JSON_TAG="v${PKG_VERSION}" # "v3.12.0" # Указываем нужный тег
 

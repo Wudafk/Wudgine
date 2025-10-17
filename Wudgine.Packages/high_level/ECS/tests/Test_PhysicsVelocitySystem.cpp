@@ -109,4 +109,3 @@ class PhysicsSystem final : public ECS::iSystem<
         std::cout << systemManager.getRootGroup()->HierarchyToString() << std::endl;
     }
 }
-CONSTRUCTOR_ARGS(Test_PhysicsVelocitySystem::PhysicsSystem);

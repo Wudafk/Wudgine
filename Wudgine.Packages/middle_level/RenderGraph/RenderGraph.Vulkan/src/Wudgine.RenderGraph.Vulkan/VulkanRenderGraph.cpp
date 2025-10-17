@@ -276,12 +276,12 @@ void VulkanRenderGraph::CompileAndExecute(std::shared_ptr<Wudgine::Render::iRend
             .commandBuffer = static_cast<void*>(vulkanRenderer->GetCommandBuffer()),
             .renderer = vulkanRenderer.get(),
             .objectIndex = 0, // ✅ ИНИЦИАЛИЗИРУЕМ СЧЕТЧИК
-            .viewMatrix = view,
-//            .viewMatrix = glm::mat4(1.0f), // UI не нужна матрица вида
+            .descriptorPool = vulkanRenderer->GetDescriptorPool(currentFrame),
+            .currentFrame = currentFrame, // ✅ ДОБАВЛЯЕМ ТЕКУЩИЙ КАДР
+            .viewMatrix = view, //glm::mat4(1.0f), // UI не нужна матрица вида
             .perspectiveProjectionMatrix = proj,
             .orthographicProjectionMatrix = orthoProj,
-            .currentFrame = currentFrame, // ✅ ДОБАВЛЯЕМ ТЕКУЩИЙ КАДР
-            .descriptorPool = vulkanRenderer->GetDescriptorPool(currentFrame)
+            .renderPass = nullptr,
     };
 
 

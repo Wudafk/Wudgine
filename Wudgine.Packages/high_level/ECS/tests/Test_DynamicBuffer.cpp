@@ -46,7 +46,6 @@ namespace Test_DynamicBuffer {
     class TestAddElementsSystem final : public ECS::iSystem<Filter<>> {
     public:
         SYSTEM_DEPENDENCIES(UpdateInGroup<ECS::BeginSimulationGroup>)
-
         explicit TestAddElementsSystem() : iSystem() {}
 
         void Update(double deltaTime, const SystemState& systemState) {
@@ -118,6 +117,3 @@ namespace Test_DynamicBuffer {
 
     }
 }
-
-CONSTRUCTOR_ARGS(Test_DynamicBuffer::TestAddElementsSystem);
-CONSTRUCTOR_ARGS(Test_DynamicBuffer::TestVerifyBufferSystem);

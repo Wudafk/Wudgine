@@ -379,84 +379,84 @@ ultralight::JSValue CreateBuffer5(JSContextRef ctx, entt::registry &registry) {
     //     nullptr
     // )};
 }
+//
+// template<class TComponent>
+// ultralight::JSValue CreateBuffer3(JSContextRef ctx, entt::registry &registry) {
+//     size_t count = registry.storage<TComponent>().size();
+//
+//     if (count == 0) {
+//         return {JSObjectMakeArrayBufferWithBytesNoCopy(ctx, nullptr, 0, nullptr, nullptr, nullptr)};
+//     }
+//
+//     void *ptr = registry.storage<TComponent>().raw();
+//     size_t size = count * sizeof(TComponent);
+//
+//     // 1. Выделяем память с выравниванием по 8 байт
+//     void* aligned_ptr = aligned_alloc(8, size);
+//     if (!aligned_ptr) {
+//         return {JSObjectMakeArrayBufferWithBytesNoCopy(ctx, nullptr, 0, nullptr, nullptr, nullptr)};
+//     }
+//
+//     // 2. Копируем данные из entt в выровненный буфер
+//     std::memcpy(aligned_ptr, ptr, size);
+//
+//     // 3. Возвращаем JSValue с новым, выровненным буфером.
+//     //    Используем кастомный финализатор для освобождения памяти.
+//     return {JSObjectMakeArrayBufferWithBytesNoCopy(
+//         ctx,
+//         aligned_ptr,
+//         size,
+//         [](void* buffer, void* context) {
+//             std::free(buffer);
+//     },
+//     nullptr,
+//         nullptr
+//     )};
+// }
 
-template<class TComponent>
-ultralight::JSValue CreateBuffer3(JSContextRef ctx, entt::registry &registry) {
-    size_t count = registry.storage<TComponent>().size();
-
-    if (count == 0) {
-        return {JSObjectMakeArrayBufferWithBytesNoCopy(ctx, nullptr, 0, nullptr, nullptr, nullptr)};
-    }
-
-    void *ptr = registry.storage<TComponent>().raw();
-    size_t size = count * sizeof(TComponent);
-
-    // 1. Выделяем память с выравниванием по 8 байт
-    void* aligned_ptr = aligned_alloc(8, size);
-    if (!aligned_ptr) {
-        return {JSObjectMakeArrayBufferWithBytesNoCopy(ctx, nullptr, 0, nullptr, nullptr, nullptr)};
-    }
-
-    // 2. Копируем данные из entt в выровненный буфер
-    std::memcpy(aligned_ptr, ptr, size);
-
-    // 3. Возвращаем JSValue с новым, выровненным буфером.
-    //    Используем кастомный финализатор для освобождения памяти.
-    return {JSObjectMakeArrayBufferWithBytesNoCopy(
-        ctx,
-        aligned_ptr,
-        size,
-        [](void* buffer, void* context) {
-            std::free(buffer);
-    },
-    nullptr,
-        nullptr
-    )};
-}
-
-template<class TComponent>
-ultralight::JSValue CreateBuffer2(JSContextRef ctx, entt::registry &registry) {
-    // return CreateSimpleFloatBuffer(ctx, 123, 111);
-    void *ptr = registry.storage<TComponent>().raw();
-    size_t size = registry.storage<TComponent>().size() * sizeof(TComponent);
-    DEBUG::Log("CHECKLADASD sizeof(TComponent) = " + std::to_string(sizeof(TComponent)) + "; size = " + std::to_string(size));
-
-    return {JSObjectMakeArrayBufferWithBytesNoCopy(ctx, ptr, size, nullptr, nullptr, nullptr)};
-
-    // constexpr size_t offset_x = offsetof(Gameplay::Position, x);
-    //
-    // // Получаем указатель на первый элемент 'x' в массиве
-    // float* first_x_ptr = static_cast<float*>(static_cast<void*>(static_cast<char*>(ptr) + offset_x));
-    //
-    // // Читаем значение первого элемента
-    // float first_x_value = *first_x_ptr;
-    //         DEBUG::Log("first_x_value = " + std::to_string(first_x_value));
-    //
-    // // Теперь, чтобы прочитать следующие значения, нужно учесть смещение
-    // // на размер всего компонента (sizeof(TComponent))
-    // // for (size_t i = 0; i < size; ++i) {
-    // //     float* current_x_ptr = static_cast<float*>(static_cast<void*>(static_cast<char*>(ptr) + i * sizeof(Gameplay::Position) + offset_x));
-    // //     float current_x_value = *current_x_ptr;
-    // //     // Делаем что-то с current_x_value
-    // // }
-    //
-    // if (ptr && size > 0) {
-    //     Gameplay::ScreenPosition* pos_array = static_cast<Gameplay::ScreenPosition*>(ptr);
-    //
-    //     // Доступ к полю x первого элемента
-    //     float first_x = pos_array[0].x;
-    //
-    //     // Доступ к каждому элементу
-    //     for (size_t i = 0; i < size; ++i) {
-    //         float current_x = pos_array[i].x;
-    //         float current_y = pos_array[i].y;
-    //         DEBUG::Log("first_x = " + std::to_string(first_x));
-    //         // ...
-    //     }
-    // }
-
-    return {JSObjectMakeArrayBufferWithBytesNoCopy(ctx, ptr, size, nullptr, nullptr, nullptr)};
-}
+// template<class TComponent>
+// ultralight::JSValue CreateBuffer2(JSContextRef ctx, entt::registry &registry) {
+//     // return CreateSimpleFloatBuffer(ctx, 123, 111);
+//     void *ptr = registry.storage<TComponent>().raw();
+//     size_t size = registry.storage<TComponent>().size() * sizeof(TComponent);
+//     DEBUG::Log("CHECKLADASD sizeof(TComponent) = " + std::to_string(sizeof(TComponent)) + "; size = " + std::to_string(size));
+//
+//     return {JSObjectMakeArrayBufferWithBytesNoCopy(ctx, ptr, size, nullptr, nullptr, nullptr)};
+//
+//     // constexpr size_t offset_x = offsetof(Gameplay::Position, x);
+//     //
+//     // // Получаем указатель на первый элемент 'x' в массиве
+//     // float* first_x_ptr = static_cast<float*>(static_cast<void*>(static_cast<char*>(ptr) + offset_x));
+//     //
+//     // // Читаем значение первого элемента
+//     // float first_x_value = *first_x_ptr;
+//     //         DEBUG::Log("first_x_value = " + std::to_string(first_x_value));
+//     //
+//     // // Теперь, чтобы прочитать следующие значения, нужно учесть смещение
+//     // // на размер всего компонента (sizeof(TComponent))
+//     // // for (size_t i = 0; i < size; ++i) {
+//     // //     float* current_x_ptr = static_cast<float*>(static_cast<void*>(static_cast<char*>(ptr) + i * sizeof(Gameplay::Position) + offset_x));
+//     // //     float current_x_value = *current_x_ptr;
+//     // //     // Делаем что-то с current_x_value
+//     // // }
+//     //
+//     // if (ptr && size > 0) {
+//     //     Gameplay::ScreenPosition* pos_array = static_cast<Gameplay::ScreenPosition*>(ptr);
+//     //
+//     //     // Доступ к полю x первого элемента
+//     //     float first_x = pos_array[0].x;
+//     //
+//     //     // Доступ к каждому элементу
+//     //     for (size_t i = 0; i < size; ++i) {
+//     //         float current_x = pos_array[i].x;
+//     //         float current_y = pos_array[i].y;
+//     //         DEBUG::Log("first_x = " + std::to_string(first_x));
+//     //         // ...
+//     //     }
+//     // }
+//
+//     return {JSObjectMakeArrayBufferWithBytesNoCopy(ctx, ptr, size, nullptr, nullptr, nullptr)};
+// }
 
 
 #define STRINGIFY_MACRO(x) #x

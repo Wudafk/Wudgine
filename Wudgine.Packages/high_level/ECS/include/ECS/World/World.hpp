@@ -1,42 +1,16 @@
 #pragma once
 
-#include <string>
-#include <vector>
 #include <functional>
-#include <unordered_map>
-#include <stdexcept> // For std::runtime_error
-#include <typeinfo>  // For typeid().name()
-#include <typeindex>  // For typeid().name()
-#include <iostream>
-#include <iostream>
-#include <vector>
-#include <string>
-#include <stdexcept>
-#include <typeinfo>
-#include <sstream> // Для std::stringstream
-#include <algorithm> // Для std::min
 
 #include "ECS/System/SystemManager.hpp"
-#include "ECS/SystemGroup/SystemGroup.hpp"
 #include "DI/DIContainer.hpp"
 #include "ECS/World/WorldFactory.hpp"
-#include <execinfo.h> // For backtrace, backtrace_symbols
-#include <cxxabi.h>   // For __cxa_demangle (to demangle C++ function names)
 
-#include "Debug/Debug.hpp"
-#include "Utils/EntityUtils.hpp"
-#include "ECS/SharedComponentManager.hpp"
-#include "ECS/components/SharedComponentCollection.hpp"
 #include "ECS/ReactiveSystemManager.hpp"
 #include "ECS/Entity/EntityManager.hpp"
 #include "ECS/systems/DynamicBufferSystem.hpp"
 
 using namespace ECS;
-
-namespace ECS {
-//    class EntityManager;
-//    class SystemManager;
-}
 
 namespace ECS {
 

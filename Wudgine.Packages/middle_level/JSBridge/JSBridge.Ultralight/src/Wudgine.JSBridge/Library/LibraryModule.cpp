@@ -34,7 +34,7 @@ struct JSComponentBinder : public Wudgine::JSBridge::iJSComponentDescriptor {
 
     ultralight::JSValue
     CreateBuffer(JSContextRef ctx, entt::registry &registry) const override {
-        return CreateBuffer<T>(ctx, registry);
+        return ::CreateBuffer<T>(ctx, registry);
     }
 
     ultralight::JSObject Metadata(JSContextRef ctx) const override {
@@ -119,7 +119,7 @@ Wudgine::LibraryModule js_bridge_library({
                             // Имя (name) - это безопасный способ получить строку во время выполнения
                             // std::cout << "Registered component with ID: " << metaType.info().name() <<
                             //         std::endl;
-                            std::function<void(void *callback_ptr)>;
+                            // std::function<void(void *callback_ptr)>;
 
                             DEBUG::Log("А НУ ЧО 1?");
                             // Запускаем диспетчер, который вызовет наш коллбэк с правильным типом.

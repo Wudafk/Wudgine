@@ -6,6 +6,7 @@
 #include "Wudgine.Render/Renderable.hpp" // Включаем нашу новую структуру
 #include "Wudgine.RenderGraph/iRenderGraph.hpp" // Включаем нашу новую структуру
 #include <vector>
+#include <chrono>
 
 #include "RenderSystem.hpp"
 #include "Gameplay/components/Position.hpp"

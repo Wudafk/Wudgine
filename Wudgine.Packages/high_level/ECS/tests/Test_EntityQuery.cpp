@@ -101,5 +101,3 @@ namespace Test_EntityQuery {
     }
 
 }
-
-CONSTRUCTOR_ARGS(Test_EntityQuery::QueryTestSystem, ECS::EntityManager);

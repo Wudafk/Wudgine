@@ -1,7 +1,6 @@
 #pragma once
 
 #include <iostream>
-#include <__ostream/basic_ostream.h>
 
 struct Callback3 {
     template<typename T>

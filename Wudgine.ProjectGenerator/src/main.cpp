@@ -18,6 +18,7 @@
 #include "generatingProjectFilesCpp/cmake/project.cmake.cpp"
 #include "generatingProjectFilesCpp/CMakePresets.json.cpp"
 #include "generatingProjectFilesCpp/packages.json.cpp"
+#include "generatingProjectFilesCpp/headless_packages.json.cpp"
 
 namespace fs = std::filesystem;
 
@@ -147,21 +148,25 @@ bool writeContentToFile(const std::map<std::string, std::string>& file_data) {
 
 // Список всех файлов для генерации
 const std::vector<std::map<std::string, std::string>> PROJECT_FILES_TO_GENERATE = {
-    CameraSystem_hpp,
-    CircularMotionSystem_hpp,
-    SpinSystem_hpp,
-    main_cpp,
+    // CameraSystem_hpp,
+    // CircularMotionSystem_hpp,
+    // SpinSystem_hpp,
+    // main_cpp,
     CMakeLists_txt,
     includeDeps_cmake,
     environment_cmake,
     methods_cmake,
     project_cmake,
     MainCMakeLists_txt, // Главный CMakeLists.txt
-    CMakePresets_json,
-    packages_json
+    CMakePresets_json
 };
 
-bool runCreateCommand(const fs::path& projectPath) {
+const std::map<std::string, std::map<std::string, std::string>> PROJECT_PACKAGES_BY_TYPE_TO_GENERATE = {
+    {"default", packages_json},
+    {"headless", headless_packages_json}
+};
+
+bool runCreateCommand(const fs::path& projectPath, const std::string& projectType) {
     G_CURRENT_PROJECT_ROOT = projectPath;
     std::cout << "✨ === Запуск команды 'create' ===" << std::endl;
     std::cout << "Корневой каталог проекта: " << G_CURRENT_PROJECT_ROOT.string() << std::endl;
@@ -173,6 +178,16 @@ bool runCreateCommand(const fs::path& projectPath) {
         if (!writeContentToFile(file_data)) {
             all_success = false;
             // Продолжаем, чтобы увидеть все ошибки, но можем и выйти: return false;
+        }
+    }
+
+    for (const auto& file_data : PROJECT_PACKAGES_BY_TYPE_TO_GENERATE) {
+        if (file_data.first == projectType) {
+            if (!writeContentToFile(file_data.second)) {
+                all_success = false;
+                // Продолжаем, чтобы увидеть все ошибки, но можем и выйти: return false;
+            }
+            break;
         }
     }
 
@@ -191,7 +206,7 @@ int main(int argc, char* argv[]) {
         std::cout << "--- Генератор Проектов Wudgine ---\n";
         std::cout << "Использование: wpg <команда> [аргументы]\n";
         std::cout << "Доступные команды:\n";
-        std::cout << "  create [путь_к_проекту] - Создает проект.\n";
+        std::cout << "  create [путь_к_проекту] [type(default|headless)] - Создает проект.\n";
         return 0;
     }
 
@@ -201,20 +216,22 @@ int main(int argc, char* argv[]) {
 
     if (command == "create") {
         std::filesystem::path projectPath = fs::current_path();
+        std::string projectType = "default";
         std::cout << "argc len = " << argc << std::endl;
         if (argc > 2) projectPath = argv[2];
+        if (argc > 3) projectType = argv[3];
         std::cout << "projectPath = " << projectPath << std::endl;
+        std::cout << "projectType = " << projectType << std::endl;
 
         // Создаем корневой каталог Wudgine, чтобы временный файл мог быть сохранен
         try {
-            std::cout << "projectPath = " << projectPath << std::endl;
             fs::create_directories(projectPath / LIBRARY_ROOT_DIR);
         } catch (const fs::filesystem_error& e) {
             std::cerr << "❌ ОШИБКА: Не удалось создать каталог " << LIBRARY_ROOT_DIR << ": " << e.what() << std::endl;
             return 1;
         }
 
-        runCreateCommand(projectPath);
+        runCreateCommand(projectPath, projectType);
     } else {
         std::cerr << "❌ Ошибка: Неизвестная команда '" << command << "'.\n";
         return 1;

@@ -265,15 +265,3 @@ namespace Test_SystemMethodResolver {
         return 0;
     }
 }
-// Объявляем CONSTRUCTOR_ARGS для всех систем
-using namespace Test_SystemMethodResolver;
-CONSTRUCTOR_ARGS(SimpleSystem);
-CONSTRUCTOR_ARGS(EntityOnlySystem);
-CONSTRUCTOR_ARGS(PositionSystem);
-CONSTRUCTOR_ARGS(EntityAndPositionSystem);
-CONSTRUCTOR_ARGS(PositionVelocitySystem);
-CONSTRUCTOR_ARGS(EntityPositionVelocitySystem);
-CONSTRUCTOR_ARGS(TaggedSystemWithEntity);
-CONSTRUCTOR_ARGS(TaggedSystemWithoutEntity);
-CONSTRUCTOR_ARGS(MultiTaggedSystem);
-CONSTRUCTOR_ARGS(OnlyTagSystem);

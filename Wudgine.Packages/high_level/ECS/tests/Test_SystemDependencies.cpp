@@ -89,6 +89,3 @@ namespace Test_SystemDependencies {
         }
     }
 }
-CONSTRUCTOR_ARGS(Test_SystemDependencies::TestSingleUpdateGroup);
-CONSTRUCTOR_ARGS(Test_SystemDependencies::FirstSystem);
-CONSTRUCTOR_ARGS(Test_SystemDependencies::SecondSystem);

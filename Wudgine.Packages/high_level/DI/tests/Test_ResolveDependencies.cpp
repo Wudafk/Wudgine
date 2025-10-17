@@ -20,6 +20,8 @@ namespace Test_ResolveDependencies {
     class Logger {
     public:
         std::stringstream& logStream;
+
+        CONSTRUCTOR_ARGS_NEW(Test_ResolveDependencies::Logger, std::stringstream&);
         explicit Logger(std::stringstream& ss) : logStream(ss) {
             logStream << "Logger created." << std::endl;
         }
@@ -30,6 +32,7 @@ namespace Test_ResolveDependencies {
         std::shared_ptr<ClassWithoutDependencies> dep1;
         std::shared_ptr<Logger> dep2;
 
+        CONSTRUCTOR_ARGS_NEW(Test_ResolveDependencies::Service, Test_ResolveDependencies::ClassWithoutDependencies, Test_ResolveDependencies::Logger);
         explicit Service(std::shared_ptr<ClassWithoutDependencies> p_dep1, std::shared_ptr<Logger> p_dep2)
                 : dep1(p_dep1), dep2(p_dep2) {
             dep2->logStream << "Service created with dependencies." << std::endl;
@@ -42,6 +45,7 @@ namespace Test_ResolveDependencies {
         int value;
         std::shared_ptr<Logger> logger;
 
+        CONSTRUCTOR_ARGS_NEW(Test_ResolveDependencies::ServiceWithExtraArg, Test_ResolveDependencies::Logger);
         explicit ServiceWithExtraArg(std::shared_ptr<Logger> p_logger, const std::string& p_message, int p_value)
                 : message(p_message), value(p_value), logger(p_logger) {
             logger->logStream << "ServiceWithExtraArg created with message '" << message << "' and value " << value << "." << std::endl;
@@ -90,7 +94,3 @@ namespace Test_ResolveDependencies {
     }
 
 }
-
-CONSTRUCTOR_ARGS(Test_ResolveDependencies::Logger, std::stringstream&);
-CONSTRUCTOR_ARGS(Test_ResolveDependencies::ServiceWithExtraArg, Test_ResolveDependencies::Logger);
-CONSTRUCTOR_ARGS(Test_ResolveDependencies::Service, Test_ResolveDependencies::ClassWithoutDependencies, Test_ResolveDependencies::Logger);

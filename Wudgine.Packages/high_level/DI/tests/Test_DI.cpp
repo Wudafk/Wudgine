@@ -20,6 +20,8 @@ namespace Test_DI {
     class Logger {
     public:
         std::stringstream& logStream;
+
+        CONSTRUCTOR_ARGS_NEW(Test_DI::Logger, std::stringstream&);
         explicit Logger(std::stringstream& ss) : logStream(ss) {
             logStream << "Logger created." << std::endl;
         }
@@ -30,6 +32,7 @@ namespace Test_DI {
         std::shared_ptr<ClassWithoutDependencies> dep1;
         std::shared_ptr<Logger> dep2;
 
+        CONSTRUCTOR_ARGS_NEW(Test_DI::Service, std::shared_ptr<Test_DI::ClassWithoutDependencies>, std::shared_ptr<Test_DI::Logger>);
         explicit Service(std::shared_ptr<ClassWithoutDependencies> p_dep1, std::shared_ptr<Logger> p_dep2)
                 : dep1(p_dep1), dep2(p_dep2) {
             dep2->logStream << "Service created with dependencies." << std::endl;
@@ -74,6 +77,3 @@ namespace Test_DI {
     }
 
 }
-
-CONSTRUCTOR_ARGS(Test_DI::Logger, std::stringstream&);
-CONSTRUCTOR_ARGS(Test_DI::Service, std::shared_ptr<Test_DI::ClassWithoutDependencies>, std::shared_ptr<Test_DI::Logger>);

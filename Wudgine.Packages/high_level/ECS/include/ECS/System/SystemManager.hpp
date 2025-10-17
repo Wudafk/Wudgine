@@ -288,7 +288,7 @@ namespace ECS {
             SortableSystemInfo sortableSystemInfo{
                     typeId,
                     SystemDependencyTraits<TSystem>::GetGroupType(),
-                    .frequency = FIXED_DELTA_TIME,
+                    FIXED_DELTA_TIME,
                     [](const std::function<void(std::type_index, DependencyType)> &callback) {
                         SystemDependencyTraits<TSystem>::ForEachDependency(callback);
                     },

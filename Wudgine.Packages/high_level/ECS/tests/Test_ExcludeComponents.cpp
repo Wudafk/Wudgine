@@ -123,5 +123,3 @@ namespace Test_ExcludeComponents {
         return 0;
     }
 }
-
-CONSTRUCTOR_ARGS(Test_ExcludeComponents::ExcludeTestSystem);

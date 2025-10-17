@@ -595,7 +595,7 @@ function createExportWrapper(name, nargs) {
 var wasmBinaryFile;
 
 function findWasmBinary() {
-    return locateFile('Wudgine.Hub.wasm');
+    return locateFile('WudgineHub.wasm');
 }
 
 function getBinarySync(file) {

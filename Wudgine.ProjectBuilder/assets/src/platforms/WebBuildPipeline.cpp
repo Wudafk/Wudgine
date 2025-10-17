@@ -1,6 +1,29 @@
 #include "include/api/PlatformBuildPipeline.hpp"
 #include "include/platforms/WebBuildPipeline.hpp"
 
+#include <map>
+
+// НОВАЯ функция для генерации конфигурационного файла
+fs::path generateEmscriptenConfigFile(const fs::path& tempDir, const std::map<std::string, std::string>& params) {
+    fs::path configFile = tempDir / "emscripten_config.cmake";
+    std::ofstream ofs(configFile);
+    if (!ofs) {
+        std::cerr << "      ❌ ОШИБКА: Не удалось создать временный файл конфигурации: " << configFile.string() << std::endl;
+        return "";
+    }
+
+    ofs << "# Файл конфигурации Emscripten, сгенерированный WPB\n";
+    for (const auto& [key, value] : params) {
+        // Экранируем кавычки в значении, если они есть
+        std::string escaped_value = value;
+        // ... (логика экранирования при необходимости)
+        ofs << "set(" << key << " \"" << escaped_value << "\" CACHE STRING \"WPB Generated\")\n";
+    }
+
+    std::cout << "      ✅ Временный файл конфигурации Emscripten создан." << std::endl;
+    return configFile;
+}
+
 /**
  * @brief Проверяет наличие Emscripten SDK и при необходимости устанавливает его.
  * @return Путь к корневой директории SDK или пустой путь в случае ошибки.
@@ -86,61 +109,49 @@ bool WebBuildPipeline::runCMakeAndCompile() {
     //     return false;
     // }
     auto buildType = "Debug";
+    fs::path buildDir = projectPath_ / ".library/.build" / buildType / platformName_;
+    // 💡 Директория для временных файлов
+    fs::path temp_scripts_dir = buildDir / "temp_config";
 
-    // Получение путей
-    std::string emsdkPathStr = emsdkPath.string();
-    std::string buildDirStr = projectPath_.string() + "/.library/.build/" + buildType + "/" + platformName_;
-    std::string projectPathStr = projectPath_.string();
-    std::string EMSCRIPTEN_ROOT_PATH = emsdkPathStr + "/upstream/emscripten";
-    std::string toolchainFileStr = EMSCRIPTEN_ROOT_PATH + "/cmake/Modules/Platform/Emscripten.cmake";
-    std::string outputDirStr = projectPath_.string() + "/build/" + buildType + "/" + platformName_;
+    // 1. Создаем "охранника"
+    TemporaryDirectoryGuard tempGuard(temp_scripts_dir);
 
-    // Пути, взятые из вашего лога
-    std::string ninjaPathStr = "/opt/homebrew/bin/ninja";
-    std::string pythonPathStr = emsdkPathStr + "/node/18.15.0_64bit/bin/python";
-    std::string c_compilerPathStr = emsdkPathStr + "/upstream/emscripten/emcc";
-    std::string cxx_compilerPathStr = emsdkPathStr + "/upstream/emscripten/em++";
+    // 2. Собираем все наши параметры в map
+    std::map<std::string, std::string> cmake_params;
+    cmake_params["CMAKE_TOOLCHAIN_FILE"] = emsdkPath.string() + "/upstream/emscripten/cmake/Modules/Platform/Emscripten.cmake";
+    cmake_params["CMAKE_MAKE_PROGRAM"] = "/opt/homebrew/bin/ninja"; // Пример, лучше определять динамически
+    cmake_params["CMAKE_RUNTIME_OUTPUT_DIRECTORY"] = (projectPath_ / "build" / buildType / platformName_).string();
+    cmake_params["CMAKE_TRY_COMPILE_TARGET_TYPE"] = "STATIC_LIBRARY";
+    cmake_params["PLATFORM_WEB"] = "1";
+    cmake_params["PYTHON_EXECUTABLE"] = emsdkPath.string() + "/node/18.15.0_64bit/bin/python";
+    cmake_params["CMAKE_C_COMPILER"] = emsdkPath.string() + "/upstream/emscripten/emcc";
+    cmake_params["CMAKE_CXX_COMPILER"] = emsdkPath.string() + "/upstream/emscripten/em++";
+    cmake_params["CMAKE_OSX_SYSROOT"] = ""; // Очистка флагов хоста
+    cmake_params["CMAKE_OSX_ARCHITECTURES"] = "";
+    cmake_params["CMAKE_EXE_LINKER_FLAGS"] = "-s USE_WEBGPU=1 -s USE_GLFW=3 -s ASYNCIFY -s ALLOW_MEMORY_GROWTH=1 --no-cache";
+    cmake_params["CMAKE_BUILD_TYPE"] = buildType;
 
-    // 2. Конфигурация CMake
-    std::cout << "      - Запуск CMake с явным указанием Python и компиляторов (C/C++)." << std::endl;
+    // 3. Генерируем файл
+    fs::path configFile = generateEmscriptenConfigFile(tempGuard.path(), cmake_params);
+    if (configFile.empty()) {
+        return false;
+    }
 
-    // Флаги, специфичные для Emscripten (ПРЕИМУЩЕСТВЕННО ЛИНКЕРНЫЕ)
-    // Теперь они будут только в CMAKE_EXE_LINKER_FLAGS
-    std::string emLinkerFlags = "-s USE_WEBGPU=1 -s USE_GLFW=3 -s ASYNCIFY -s ALLOW_MEMORY_GROWTH=1 --no-cache";
+    // 4. Команда CMake становится НАМНОГО чище!
+    // Используем флаг -C для загрузки кеш-файла
+    std::string cmake_config_cmd = "EMSDK=\"" + emsdkPath.string() + "\" cmake -S \"" + projectPath_.string() +
+                                   "\" -B \"" + buildDir.string() + "\" -G Ninja " +
+                                   " -C \"" + configFile.string() + "\"";
 
-    // 💡 АГРЕССИВНОЕ ИСПРАВЛЕНИЕ: Очистка флагов хоста, чтобы избежать ошибки -arch и -isysroot
-    // 1. Очистка стандартных флагов инициализации.
-    // 2. Очистка переменных macOS, которые инжектируют -arch и -isysroot.
-    std::string cleanHostFlags =
-        std::string("") + " -DCMAKE_C_FLAGS_INIT=\"\"" +
-        " -DCMAKE_CXX_FLAGS_INIT=\"\"" +
-        " -DCMAKE_OSX_SYSROOT=\"\"" +          // Убираем -isysroot
-        " -DCMAKE_OSX_ARCHITECTURES=\"\"";     // Убираем -arch arm64
-
-    std::string cmake_config_cmd = "EMSDK=\"" + emsdkPathStr + "\" cmake -S \"" + projectPathStr + "\" -B \"" + buildDirStr + "\" -G Ninja " +
-        " -DCMAKE_TOOLCHAIN_FILE=\"" + toolchainFileStr + "\"" +
-        " -DCMAKE_MAKE_PROGRAM=\"" + ninjaPathStr + "\"" +
-        " -DCMAKE_RUNTIME_OUTPUT_DIRECTORY=\"" + outputDirStr + "\"" +
-        " -DCMAKE_TRY_COMPILE_TARGET_TYPE=STATIC_LIBRARY" +
-        " -DPLATFORM_WEB=1" +
-        " -DEMSCRIPTEN_ROOT_PATH=\"" + EMSCRIPTEN_ROOT_PATH + "\"" +
-        " -DPYTHON_EXECUTABLE=\"" + pythonPathStr + "\"" +
-        " -DCMAKE_C_COMPILER=\"" + c_compilerPathStr + "\"" +
-        " -DCMAKE_CXX_COMPILER=\"" + cxx_compilerPathStr + "\"" +
-        cleanHostFlags + // <-- Новая агрессивная очистка
-        " -DCMAKE_CXX_FLAGS=\"\"" + // <-- Очищаем C/CXX флаги от линкерных флагов
-        " -DCMAKE_C_FLAGS=\"\"" +   // <-- Очищаем C/CXX флаги от линкерных флагов
-        " -DCMAKE_EXE_LINKER_FLAGS=\"" + emLinkerFlags + "\"" +
-        " -DCMAKE_BUILD_TYPE=Debug";
     if (!executeCommand(cmake_config_cmd, "Конфигурация CMake (Emscripten)")) {
         return false;
     }
 
-    // 3. Сборка проекта
-    std::string cmake_build_cmd = "cmake --build \"" + buildDirStr + "\"";
+    std::string cmake_build_cmd = "cmake --build \"" + buildDir.string() + "\"";
+
+    // 5. tempGuard всё почистит
     return executeCommand(cmake_build_cmd, "Сборка (Emscripten)");
 }
-
 
 bool WebBuildPipeline::cookAssets() {
     std::cout << "  [3/5] 🍳  Обработка ресурсов (WebGPU/Browser)..." << std::endl;

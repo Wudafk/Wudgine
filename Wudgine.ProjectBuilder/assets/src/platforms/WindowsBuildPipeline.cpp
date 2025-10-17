@@ -1,14 +1,20 @@
 #include "include/api/PlatformBuildPipeline.hpp"
 #include "include/platforms/WindowsBuildPipeline.hpp"
 
+bool WindowsBuildPipeline::runProjectGeneration() {
+    std::cout << "  [1/5] ⚙️  Запуск генератора проектов (Windows)..." << std::endl;
+    return executeCommand(getWpgCommand() + " create " + projectPath_.string(), "Генерация проекта");
+}
 
-fs::path WindowsBuildPipeline::writeWindowsToolchainFile(const fs::path& buildDir) {
-    fs::path toolchainFilePath = buildDir / "toolchain-windows-x64.cmake";
+// ПЕРЕОПРЕДЕЛЯЕМ ВИРТУАЛЬНЫЙ МЕТОД
+bool WindowsBuildPipeline::generateTemporaryFiles(const fs::path& tempDir) {
+    std::cout << "      📝 Генерация временного toolchain-файла для Windows..." << std::endl;
+    fs::path toolchainFilePath = tempDir / "toolchain-windows-x64.cmake";
     std::ofstream ofs(toolchainFilePath);
 
     if (!ofs.is_open()) {
         std::cerr << "      ❌ ОШИБКА: Не удалось создать временный файл: " << toolchainFilePath.string() << std::endl;
-        return {};
+        return false;
     }
 
     std::string toolchainContent = R"(
@@ -31,14 +37,8 @@ set(CMAKE_FIND_ROOT_PATH_MODE_PACKAGE ONLY)
 )";
 
     ofs << toolchainContent;
-    ofs.close();
-    std::cout << "      ✅ Временный файл инструментария создан: " << toolchainFilePath.filename().string() << std::endl;
-    return toolchainFilePath;
-}
-
-bool WindowsBuildPipeline::runProjectGeneration() {
-    std::cout << "  [1/5] ⚙️  Запуск генератора проектов (Windows)..." << std::endl;
-    return executeCommand(getWpgCommand() + " create " + projectPath_.string(), "Генерация проекта");
+    std::cout << "      ✅ Временный файл инструментария создан: " << toolchainFilePath.string() << std::endl;
+    return true;
 }
 
 bool WindowsBuildPipeline::runCMakeAndCompile() {
@@ -48,18 +48,25 @@ bool WindowsBuildPipeline::runCMakeAndCompile() {
 
     fs::path absolute_build_dir = projectPath_ / ".library/.build" / platformName_;
     std::string outputDir = (projectPath_ / "build" / buildType/ platformName_).string(); // Например, новая папка
+    fs::path temp_scripts_dir = absolute_build_dir / "temp_config";
+
+    TemporaryDirectoryGuard tempGuard(temp_scripts_dir);
+
+    // 1. ВЫЗЫВАЕМ УНИВЕРСАЛЬНЫЙ МЕТОД
+    if (!generateTemporaryFiles(tempGuard.path())) {
+        return false;
+    }
+
+    fs::path toolchainFile = tempGuard.path() / "toolchain-windows-x64.cmake";
+    if (!fs::exists(toolchainFile)) {
+        std::cerr << "      ❌ ОШИБКА: Toolchain-файл не был сгенерирован." << std::endl;
+        return false;
+    }
 
     if (!fs::create_directories(absolute_build_dir)) {} // Игнорируем ошибку, если уже существует
 
     std::string projectPathStr = projectPath_.string();
     std::string buildDirStr = absolute_build_dir.string();
-
-    // 1. Создаем временный файл инструментария
-    fs::path toolchainFile = writeWindowsToolchainFile(absolute_build_dir);
-    if (toolchainFile.empty()) {
-        return false;
-    }
-
 
     // 2. Конфигурация CMake
     std::string cmake_config_cmd =

@@ -8,6 +8,8 @@
 #include <fstream>
 #include <cstdlib>
 
+#include "../TemporaryDirectoryGuard.hpp"
+
 namespace fs = std::filesystem;
 
 // 💡 Замените это на реальный путь к вашему кросс-компилятору MinGW-w64
@@ -152,6 +154,15 @@ protected:
 protected:
     const fs::path projectPath_;
     const std::string platformName_;
+
+    /**
+         * @brief (Виртуальный) Генерирует временные файлы, необходимые для конфигурации.
+         * @details Каждая платформа переопределяет этот метод для создания своих
+         * специфичных файлов (например, toolchain или скрипты для бандла).
+         * @param tempDir Директория, в которую следует поместить файлы.
+         * @return true в случае успеха, иначе false.
+         */
+    virtual bool generateTemporaryFiles(const fs::path& tempDir);
 
 public:
     // Вспомогательный метод для выполнения команд (можно сделать общим)

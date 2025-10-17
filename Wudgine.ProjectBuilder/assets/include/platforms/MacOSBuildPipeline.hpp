@@ -14,4 +14,8 @@ private:
     bool cookAssets() override;
     bool packageDependencies() override;
     bool createDistributionPackage() override;
+
+protected:
+    bool generateTemporaryFiles(const fs::path& tempDir) override;
+
 };

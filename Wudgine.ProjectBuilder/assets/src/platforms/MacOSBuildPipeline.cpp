@@ -1,10 +1,41 @@
 #include "include/api/PlatformBuildPipeline.hpp"
 #include "include/platforms/MacOSBuildPipeline.hpp"
 
+namespace {
+    // КОНСТАНТЫ С КОДОМ ВАШИХ СКРИПТОВ
+    const std::string build_logic_script = R"cmake(...)cmake";
+    const std::string generate_plist_script = R"cmake(...)cmake";
+    const std::string run_fixup_bundle_script = R"cmake(...)cmake";
+
+    // Вспомогательная функция для записи файла
+    bool writeFile(const fs::path& path, const std::string& content) {
+        std::ofstream ofs(path);
+        if (!ofs) {
+            std::cerr << "      ❌ ОШИБКА: Не удалось открыть файл для записи: " << path.string() << std::endl;
+            return false;
+        }
+        ofs << content;
+        return true;
+    }
+} // конец анонимного пространства имен
 
 bool MacOSBuildPipeline::runProjectGeneration() {
     std::cout << "  [1/5] ⚙️  Запуск генератора проектов (macOS)..." << std::endl;
     return executeCommand(getWpgCommand() + " create " + projectPath_.string(), "Генерация проекта");
+}
+
+// ПЕРЕОПРЕДЕЛЯЕМ ВИРТУАЛЬНЫЙ МЕТОД
+bool MacOSBuildPipeline::generateTemporaryFiles(const fs::path& tempDir) {
+    std::cout << "      📝 Генерация временных CMake-скриптов для macOS..." << std::endl;
+
+    if (!writeFile(tempDir / "build_logic.cmake", build_logic_script) ||
+        !writeFile(tempDir / "generate_plist.cmake", generate_plist_script) ||
+        !writeFile(tempDir / "run_fixup_bundle.cmake", run_fixup_bundle_script)) {
+        return false;
+        }
+
+    std::cout << "      ✅ Временные скрипты для macOS успешно созданы." << std::endl;
+    return true;
 }
 
 bool MacOSBuildPipeline::runCMakeAndCompile() {
@@ -13,6 +44,17 @@ bool MacOSBuildPipeline::runCMakeAndCompile() {
     fs::path absolute_build_dir = projectPath_ / ".library/.build" / platformName_;
     std::string outputDir = (projectPath_ / "build" / platformName_).string(); // Например, новая папка
     std::string buildDirStr = absolute_build_dir.string();
+
+    fs::path temp_scripts_dir = absolute_build_dir / "generated_cmake_scripts";
+
+    // Используем RAII-охранника, как и раньше
+    TemporaryDirectoryGuard scriptsGuard(temp_scripts_dir);
+
+    // 1. ВЫЗЫВАЕМ УНИВЕРСАЛЬНЫЙ МЕТОД
+    if (!generateTemporaryFiles(scriptsGuard.path())) {
+        std::cerr << "      ❌ ОШИБКА: Не удалось сгенерировать временные скрипты CMake." << std::endl;
+        return false;
+    }
 
     // --- ПРОВЕРКА КОНФИГУРАЦИИ ---
     fs::path ninja_build_file = absolute_build_dir / "build.ninja";
@@ -39,6 +81,7 @@ bool MacOSBuildPipeline::runCMakeAndCompile() {
             " -B " + buildDirStr +
             " -G Ninja -DCMAKE_RUNTIME_OUTPUT_DIRECTORY=\"" + outputDir + "\"" +
             " -DCMAKE_MACOSX_BUNDLE=TRUE" +
+            " -DGENERATED_SCRIPTS_DIR=\"" + temp_scripts_dir.string() + "\"" +
             " -DCMAKE_BUILD_TYPE=Debug";
     if (!executeCommand(cmake_config_cmd, "Конфигурация CMake (macOS)")) {
         return false;

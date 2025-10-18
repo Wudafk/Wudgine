@@ -1,7 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 
-WEBGPU_DIR="${THIRD_PARTY_DEPS_SOURCES_DIR}/com.third_party.webgpu.source"
+WEBGPU_DIR="${THIRD_PARTY_DEPS_SOURCES_DIR}/com.third_party.webgpu.${DEPENDENCY_INSTALL_FOLDER_NAME}"
 LOG_PREFIX="[webgpu-installer]"
 
 echo "$LOG_PREFIX Настройка каталога ${WEBGPU_DIR}..."

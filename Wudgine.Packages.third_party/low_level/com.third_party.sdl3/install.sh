@@ -1,7 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 
-SDL_DIR="${THIRD_PARTY_DEPS_SOURCES_DIR}/com.third_party.sdl.source"
+SDL_DIR="${THIRD_PARTY_DEPS_SOURCES_DIR}/com.third_party.sdl.${DEPENDENCY_INSTALL_FOLDER_NAME}"
 LOG_PREFIX="[sdl3-installer]"
 
 echo "$LOG_PREFIX Настройка каталога ${SDL_DIR}..."

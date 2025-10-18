@@ -1,0 +1,5 @@
+{
+  "dependencies": {
+    "com.third_party.nlohmann_json": "3.12.0"
+  }
+}

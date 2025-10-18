@@ -21,6 +21,15 @@ namespace fs = std::filesystem;
 
 // --- 1. ОПРЕДЕЛЕНИЯ ТИПОВ И КОНСТАНТ ---
 
+
+const std::string DEPENDENCY_INSTALL_FOLDER_NAME = "install";
+
+enum class CacheSearchType {
+    ANY,          // Искать любой тип пакета (основной или .install)
+    MAIN_ONLY,    // Искать только основной пакет (name@version)
+    SOURCE_ONLY   // Искать только .install пакет (name.install@version)
+};
+
 enum class InstallStrategy {
     UNKNOWN,
     GIT_URL_EXPLICIT,
@@ -79,7 +88,53 @@ const std::vector<fs::path> LOCAL_PACKAGE_REPOSITORIES = {
 
 // НОВЫЕ ФУНКЦИИ ДЛЯ УПРАВЛЕНИЯ SUDO
 
+// <<< НОВАЯ ФУНКЦИЯ: Поиск пакета в системном кэше (DependencySources и т.д.) >>>
+// ЗАМЕНИТЕ ВСЮ СТАРУЮ ФУНКЦИЮ findPackageInSystemCache НА ЭТУ
+fs::path findPackageInSystemCache(const std::string& name, const std::string& version, CacheSearchType searchType = CacheSearchType::ANY) {
+    std::cout << "  -> [SYS CACHE] Поиск пакета " << name << "@" << version << " в системном кэше..." << std::endl;
 
+    const fs::path WUDGINE_SYSTEM_SHARED_ROOT = "/Users/novaeiz/Wudafk/GameDev/Wudgine/system_shared";
+    const std::vector<fs::path> SYSTEM_CACHE_DIRECTORIES = {
+        WUDGINE_SYSTEM_SHARED_ROOT / "DependencySources",
+        WUDGINE_SYSTEM_SHARED_ROOT / "ThirdPartyDependencySources"
+    };
+
+    std::string versionedName = name + "@" + version;
+    std::string sourceVersionedName = name + "." + DEPENDENCY_INSTALL_FOLDER_NAME + "@" + version;
+
+    for (const auto& cacheDir : SYSTEM_CACHE_DIRECTORIES) {
+        // --- Блок поиска ОСНОВНОГО пакета ---
+        if (searchType == CacheSearchType::ANY || searchType == CacheSearchType::MAIN_ONLY) {
+            fs::path potentialPath = cacheDir / versionedName;
+            if (fs::exists(potentialPath) && fs::is_directory(potentialPath)) {
+                if (fs::exists(potentialPath / ".wpn_success")) {
+                    std::cout << "  -> [SYS CACHE] ✅ Найден валидный кэш основного пакета в: " << potentialPath.string() << std::endl;
+                    return potentialPath;
+                } else {
+                    std::cout << "  -> [SYS CACHE] ⚠️  Обнаружен неполный кэш (отсутствует .wpn_success). Удаление..." << std::endl;
+                    try { fs::remove_all(potentialPath); } catch (const fs::filesystem_error& e) { std::cerr << "  -> [SYS CACHE] ❌ Не удалось удалить неполный кэш: " << e.what() << std::endl; }
+                }
+            }
+        }
+
+        // --- Блок поиска .SOURCE пакета ---
+        if (searchType == CacheSearchType::ANY || searchType == CacheSearchType::SOURCE_ONLY) {
+            fs::path potentialSourcePath = cacheDir / sourceVersionedName;
+            if (fs::exists(potentialSourcePath) && fs::is_directory(potentialSourcePath)) {
+                 if (fs::exists(potentialSourcePath / ".wpn_success")) {
+                    std::cout << "  -> [SYS CACHE] ✅ Найден валидный кэш ." + DEPENDENCY_INSTALL_FOLDER_NAME + " пакета в: " << potentialSourcePath.string() << std::endl;
+                    return potentialSourcePath;
+                } else {
+                     std::cout << "  -> [SYS CACHE] ⚠️  Обнаружен неполный кэш ." + DEPENDENCY_INSTALL_FOLDER_NAME + " пакета (отсутствует .wpn_success). Удаление..." << std::endl;
+                    try { fs::remove_all(potentialSourcePath); } catch (const fs::filesystem_error& e) { std::cerr << "  -> [SYS CACHE] ❌ Не удалось удалить неполный кэш: " << e.what() << std::endl; }
+                }
+            }
+        }
+    }
+
+    std::cout << "  -> [SYS CACHE] ℹ️  Пакет не найден в системном кэше." << std::endl;
+    return {};
+}
 
 bool startSudoTimer() {
     std::cout << "\n--- Запрос прав администратора ---" << std::endl;
@@ -424,17 +479,33 @@ void generateCMakeFile(const std::vector<std::string>& sortedPackages, const Dep
         if (allDependencies.count(packageName) == 0) continue;
         const auto& info = allDependencies.at(packageName);
 
-        fs::path packageDir = PROJECT_ROOT_DIR / DEPS_ROOT_DIR / info.name;
+        // Создаем версионированные имена
+        std::string versionedName = info.name + "@" + info.version;
+        std::string sourceVersionedName = info.name + "." + DEPENDENCY_INSTALL_FOLDER_NAME + "@" + info.version;
+
+        // Проверяем основной пакет
+        fs::path packageDir = PROJECT_ROOT_DIR / DEPS_ROOT_DIR / versionedName;
         if (fs::exists(packageDir)) {
             if (info.cmakeIntegration == CMakeIntegrationType::INCLUDE) {
-                fs::path includePath = fs::path(LIBRARY_CMAKE_DEPS_FOLDER_NAME) / info.name / "include.cmake";
+                fs::path includePath = fs::path(LIBRARY_CMAKE_DEPS_FOLDER_NAME) / versionedName / "include.cmake";
                 outfile << "include(" << includePath.generic_string() << ")" << std::endl;
             } else {
-                std::string cmakePath = (fs::path(LIBRARY_CMAKE_DEPS_FOLDER_NAME) / info.name).generic_string();
+                std::string cmakePath = (fs::path(LIBRARY_CMAKE_DEPS_FOLDER_NAME) / versionedName).generic_string();
                 outfile << "add_subdirectory(" << cmakePath << ")" << std::endl;
             }
         } else {
             std::cout << "  -> ⚠️ ВНИМАНИЕ: Каталог для пакета '" << packageName << "' не найден. Пропускается в CMake." << std::endl;
+        }
+
+        // Проверяем .install пакет (если он существует)
+        fs::path sourcePackageDir = PROJECT_ROOT_DIR / DEPS_ROOT_DIR / sourceVersionedName;
+        if (fs::exists(sourcePackageDir)) {
+            std::cout << "  -> ℹ️  Найден ." + DEPENDENCY_INSTALL_FOLDER_NAME + " пакет для '" << packageName << "', добавляем в CMake." << std::endl;
+
+            // Для .install пакетов используем add_subdirectory по умолчанию
+            // так как они обычно содержат исходный код библиотек
+            std::string sourceCmakePath = (fs::path(LIBRARY_CMAKE_DEPS_FOLDER_NAME) / sourceVersionedName).generic_string();
+            outfile << "add_subdirectory(" << sourceCmakePath << ")" << std::endl;
         }
     }
 
@@ -487,6 +558,68 @@ void determineAndSetCMakeIntegration(const fs::path& packagePath, PackageInfo& i
 
 // --- 3. ФУНКЦИИ УСТАНОВКИ ПО СТРАТЕГИЯМ ---
 
+void ensureSourcePackageSymlink(const PackageInfo& info) {
+    std::string sourceVersionedName = info.name + "." + DEPENDENCY_INSTALL_FOLDER_NAME + "@" + info.version;
+    fs::path sourceSymlinkPath = PROJECT_ROOT_DIR / DEPS_ROOT_DIR / sourceVersionedName;
+
+    // Если симлинк уже есть, ничего не делаем
+    if (fs::exists(sourceSymlinkPath)) {
+        return;
+    }
+
+    // Если его нет, ищем .install пакет в системном кэше
+    fs::path cachedSourcePath = findPackageInSystemCache(info.name, info.version, CacheSearchType::SOURCE_ONLY);
+
+    if (!cachedSourcePath.empty()) {
+        std::cout << "  -> [SYSTEM] Найден ." + DEPENDENCY_INSTALL_FOLDER_NAME + " пакет в кэше. Создание симлинка..." << std::endl;
+        try {
+            fs::create_directories(sourceSymlinkPath.parent_path());
+            fs::create_directory_symlink(cachedSourcePath, sourceSymlinkPath);
+            std::cout << "  -> ✅ Символическая ссылка для ." + DEPENDENCY_INSTALL_FOLDER_NAME + " пакета успешно создана." << std::endl;
+        } catch (const fs::filesystem_error& e) {
+            std::cerr << "  -> ❌ Ошибка при создании ." + DEPENDENCY_INSTALL_FOLDER_NAME + " симлинка из кэша: " << e.what() << std::endl;
+        }
+    }
+}
+
+bool createSourcePackageSymlink(const PackageInfo& info) {
+    fs::path WUDGINE_SYSTEM_SHARED_ROOT = fs::path("/Users/novaeiz/Wudafk/GameDev/Wudgine/system_shared");
+    fs::path THIRD_PARTY_DEPS_SOURCES_DIR = fs::path(WUDGINE_SYSTEM_SHARED_ROOT / "ThirdPartyDependencySources");
+
+    // Создаем имена с версией
+    std::string sourcePackageName = info.name + "." + DEPENDENCY_INSTALL_FOLDER_NAME + "@" + info.version;
+    std::string symlinkName = info.name + "." + DEPENDENCY_INSTALL_FOLDER_NAME + "@" + info.version;
+
+    fs::path sourcePackagePath = THIRD_PARTY_DEPS_SOURCES_DIR / sourcePackageName;
+    fs::path symlinkPath = PROJECT_ROOT_DIR / DEPS_ROOT_DIR / symlinkName;
+
+    // Проверяем, существует ли исходный пакет
+    if (!fs::exists(sourcePackagePath) || !fs::is_directory(sourcePackagePath)) {
+        std::cout << "  -> ⚠️ ВНИМАНИЕ: Исходный пакет '" << sourcePackageName << "' не найден в " << sourcePackagePath.string() << ". Пропускаем создание символической ссылки." << std::endl;
+        return false;
+    }
+
+    try {
+        // Удаляем существующую ссылку, если она есть
+        if (fs::exists(symlinkPath)) {
+            fs::remove_all(symlinkPath);
+        }
+
+        // Создаем родительские директории
+        fs::create_directories(symlinkPath.parent_path());
+
+        // Создаем символическую ссылку
+        fs::create_directory_symlink(sourcePackagePath, symlinkPath);
+        std::cout << "  -> ✅ Создана символическая ссылка для .source пакета: " << symlinkPath.string() << " -> " << sourcePackagePath.string() << std::endl;
+
+        return true;
+    } catch (const fs::filesystem_error& e) {
+        std::cerr << "  -> ❌ Ошибка при создании символической ссылки для ." + DEPENDENCY_INSTALL_FOLDER_NAME + " пакета '" << info.name << "': " << e.what() << std::endl;
+        return false;
+    }
+}
+
+// ЗАМЕНИТЕ ВСЮ ФУНКЦИЮ runPackageScripts
 bool runPackageScripts(const PackageInfo& info, const fs::path& scriptSourceDir) {
     fs::path installScript = scriptSourceDir / "install.sh";
     if (!fs::exists(installScript)) {
@@ -497,41 +630,34 @@ bool runPackageScripts(const PackageInfo& info, const fs::path& scriptSourceDir)
     fs::path WUDGINE_SYSTEM_SHARED_ROOT = fs::path("/Users/novaeiz/Wudafk/GameDev/Wudgine/system_shared");
     fs::path THIRD_PARTY_DEPS_SOURCES_DIR = fs::path(WUDGINE_SYSTEM_SHARED_ROOT / "ThirdPartyDependencySources");
 
-    // --- 1. КРИТИЧЕСКОЕ ИЗМЕНЕНИЕ: ОПРЕДЕЛЕНИЕ ФИНАЛЬНОГО ПУТИ ---
-    // Предполагаем, что конечный каталог для установленного пакета находится здесь.
-    // Имя конечного каталога (например, "glfw") совпадает с именем пакета (info.name).
-    fs::path FINAL_INSTALL_DIR = THIRD_PARTY_DEPS_SOURCES_DIR / (info.name + ".source");
+    std::string sourcePackageName = info.name + "." + DEPENDENCY_INSTALL_FOLDER_NAME + "@" + info.version;
+    fs::path FINAL_INSTALL_DIR = THIRD_PARTY_DEPS_SOURCES_DIR / sourcePackageName;
 
-    // --- 2. ПРОВЕРКА СУЩЕСТВОВАНИЯ ПАКЕТА ---
-    // Проверяем, существует ли конечный каталог, и содержит ли он подкаталог 'include'
-    // (ключевой артефакт установки для большинства библиотек, как показано в include.cmake).
-    // if (fs::exists(FINAL_INSTALL_DIR) && fs::is_directory(FINAL_INSTALL_DIR) && fs::exists(FINAL_INSTALL_DIR / "include")) { //TODO:
-    if (fs::exists(FINAL_INSTALL_DIR) && fs::is_directory(FINAL_INSTALL_DIR)) {
-        std::cout << "  -> ℹ️  Пакет '" << info.name << "' уже установлен в " << FINAL_INSTALL_DIR.string() << ". Пропускаем установку/сборку." << std::endl;
-        // Установка и сборка не требуются
+    // --- НАЧАЛО КЛЮЧЕВОГО ИСПРАВЛЕНИЯ ---
+    // Проверяем не просто наличие папки, а наличие ВАЛИДНОГО кэша (с маркером .wpn_success)
+    if (fs::exists(FINAL_INSTALL_DIR) && fs::exists(FINAL_INSTALL_DIR / ".wpn_success")) {
+        std::cout << "  -> [BUILD CACHE] ✅ Найден валидный собранный пакет в " << FINAL_INSTALL_DIR.string() << ". Пропускаем установку/сборку." << std::endl;
+        // Даже если пропускаем сборку, нужно гарантировать наличие симлинка.
+        // Этим занимается ensureSourcePackageSymlink, но на всякий случай можно вызвать и здесь.
+        createSourcePackageSymlink(info);
         return true;
     }
-    // -------------------------------------------------------------
+    // --- КОНЕЦ КЛЮЧЕВОГО ИСПРАВЛЕНИЯ ---
+
+
+    // Если мы дошли сюда, значит собранный пакет либо отсутствует, либо неполный (без .wpn_success).
+    // Запускаем полную установку и сборку.
+    std::cout << "  -> [BUILD] Собранный пакет не найден или неполный. Запуск скриптов установки..." << std::endl;
 
     try {
-        // fs::create_directories создает все недостающие родительские каталоги.
-        // Если каталог уже существует, функция просто возвращает true.
-        if (!fs::create_directories(THIRD_PARTY_DEPS_SOURCES_DIR)) {
-            // Эта ветка редко срабатывает, т.к. функция создает директории,
-            // но можно добавить проверку на всякий случай.
-            if (!fs::exists(THIRD_PARTY_DEPS_SOURCES_DIR)) {
-                std::cerr << "❌ ОШИБКА: Не удалось создать целевой каталог: " << THIRD_PARTY_DEPS_SOURCES_DIR.string() << std::endl;
-                return false;
-            }
-        }
+        fs::create_directories(THIRD_PARTY_DEPS_SOURCES_DIR);
     } catch (const fs::filesystem_error& e) {
-        // Ловим ошибку, если нет прав или возникла другая проблема с ФС.
         std::cerr << "❌ ОШИБКА: Проблема с файловой системой при создании каталога "
                   << THIRD_PARTY_DEPS_SOURCES_DIR.string() << ": " << e.what() << std::endl;
         return false;
     }
 
-    std::string envVars = "WUDGINE_SYSTEM_SHARED_ROOT=" + WUDGINE_SYSTEM_SHARED_ROOT.string() + " PKG_VERSION=" + info.version + " THIRD_PARTY_DEPS_SOURCES_DIR=" + THIRD_PARTY_DEPS_SOURCES_DIR.string();
+    std::string envVars = "DEPENDENCY_INSTALL_FOLDER_NAME= " + DEPENDENCY_INSTALL_FOLDER_NAME + " WUDGINE_SYSTEM_SHARED_ROOT=" + WUDGINE_SYSTEM_SHARED_ROOT.string() + " PKG_VERSION=" + info.version + " THIRD_PARTY_DEPS_SOURCES_DIR=" + THIRD_PARTY_DEPS_SOURCES_DIR.string();
     std::string installCmd = envVars + " bash \"" + installScript.string() + "\"";
     if (!executeCommand(installCmd)) {
         return false;
@@ -544,62 +670,157 @@ bool runPackageScripts(const PackageInfo& info, const fs::path& scriptSourceDir)
             return false;
         }
     }
+
+    std::cout << "  -> ✅ Установка и сборка завершены. Создание маркера..." << std::endl;
+    try {
+        std::ofstream success_marker(FINAL_INSTALL_DIR / ".wpn_success");
+        success_marker << "version: " << info.version << std::endl;
+    } catch (const std::exception& e) {
+        std::cerr << "  -> ⚠️ ВНИМАНИЕ: Не удалось создать маркер .wpn_success. Кэш может быть недействительным." << std::endl;
+    }
+
+    createSourcePackageSymlink(info);
+
     return true;
 }
 
 bool installGitClone(const PackageInfo& info) {
     std::cout << "  -> Применяется стратегия GIT_CLONE." << std::endl;
-    fs::path installPath = PROJECT_ROOT_DIR / DEPS_ROOT_DIR / info.name;
+
+    fs::path WUDGINE_SYSTEM_SHARED_ROOT = fs::path("/Users/novaeiz/Wudafk/GameDev/Wudgine/system_shared");
+    fs::path DEPENDENCY_SOURCES_DIR = fs::path(WUDGINE_SYSTEM_SHARED_ROOT / "DependencySources");
+
+    std::string versionedName = info.name + "@" + info.version;
+    fs::path installPath = DEPENDENCY_SOURCES_DIR / versionedName;
+
+    // --- НАЧАЛО ИЗМЕНЕНИЯ: Проверяем кэш ---
     if (fs::exists(installPath)) {
-        fs::remove_all(installPath);
+        std::cout << "  -> [CACHE] Найдены исходники в " << installPath.string() << ". Пропускаем git clone." << std::endl;
+    } else {
+        std::cout << "  -> [NETWORK] Исходники не найдены в кэше. Загрузка из сети..." << std::endl;
+        fs::create_directories(DEPENDENCY_SOURCES_DIR);
+        std::string cmd = "git clone " + info.url + " " + installPath.string();
+        if (!executeCommand(cmd)) {
+            return false; // Если клонирование не удалось, выходим
+        }
     }
-    std::string cmd = "git clone " + info.url + " " + installPath.string();
-    return executeCommand(cmd);
+    // --- КОНЕЦ ИЗМЕНЕНИЯ ---
+
+    // <<< НОВОЕ: Создаем маркер успеха >>>
+    try {
+        std::ofstream success_marker(installPath / ".wpn_success");
+        success_marker << "version: " << info.version << std::endl;
+    } catch (const std::exception& e) {
+        std::cerr << "  -> ⚠️ ВНИМАНИЕ: Не удалось создать маркер .wpn_success. Кэш может быть недействительным." << std::endl;
+    }
+    // <<< КОНЕЦ ИЗМЕНЕНИЯ >>>
+
+    // Создаем символическую ссылку в любом случае (из кэша или после загрузки)
+    fs::path symlinkPath = PROJECT_ROOT_DIR / DEPS_ROOT_DIR / versionedName;
+    try {
+        if (fs::exists(symlinkPath)) {
+            fs::remove_all(symlinkPath);
+        }
+        fs::create_directories(symlinkPath.parent_path());
+        fs::create_directory_symlink(installPath, symlinkPath);
+        std::cout << "  -> ✅ Создана символическая ссылка: " << symlinkPath.string() << " -> " << installPath.string() << std::endl;
+    } catch (const fs::filesystem_error& e) {
+        std::cerr << "  -> ❌ Ошибка при создании символической ссылки: " << e.what() << std::endl;
+        return false;
+    }
+
+    return true;
 }
 
+// ЗАМЕНИТЕ ВСЮ ФУНКЦИЮ installCustomScript
 bool installCustomScript(PackageInfo& info) {
-    std::cout << "  -> Применяется стратегия CUSTOM_SCRIPT. Загрузка скриптов..." << std::endl;
-    fs::path tmpCloneDir = PROJECT_ROOT_DIR / TMP_SCRIPTS_DIR / info.name;
+    std::cout << "  -> Применяется стратегия CUSTOM_SCRIPT. Поиск скриптов..." << std::endl;
 
-    if (fs::exists(tmpCloneDir)) fs::remove_all(tmpCloneDir);
-    fs::create_directories(tmpCloneDir);
-    std::string cloneCmd = "git clone --depth 1 " + info.url + " " + tmpCloneDir.string();
-    if (!executeCommand(cloneCmd)) {
-        fs::remove_all(tmpCloneDir);
-        return false;
-    }
+    fs::path WUDGINE_SYSTEM_SHARED_ROOT = fs::path("/Users/novaeiz/Wudafk/GameDev/Wudgine/system_shared");
+    fs::path DEPENDENCY_SOURCES_DIR = fs::path(WUDGINE_SYSTEM_SHARED_ROOT / "DependencySources");
 
-    fs::path destDir = PROJECT_ROOT_DIR / DEPS_ROOT_DIR / info.name;
-    fs::create_directories(destDir);
+    std::string versionedName = info.name + "@" + info.version;
+    fs::path scriptDir = DEPENDENCY_SOURCES_DIR / versionedName;
 
-    if (!runPackageScripts(info, tmpCloneDir)) {
-        fs::remove_all(tmpCloneDir);
-        return false;
-    }
-
-    fs::path cmakeListsFile = tmpCloneDir / "CMakeLists.txt";
-    fs::path includeCmakeFile = tmpCloneDir / "include.cmake";
-
-    if (fs::exists(includeCmakeFile)) {
-        std::cout << "  -> Найден include.cmake, копирование в " << destDir.string() << std::endl;
-        fs::copy(includeCmakeFile, destDir / "include.cmake", fs::copy_options::overwrite_existing);
-        info.cmakeIntegration = CMakeIntegrationType::INCLUDE;
-    } else if (fs::exists(cmakeListsFile)) {
-        std::cout << "  -> Найден CMakeLists.txt, копирование в " << destDir.string() << std::endl;
-        fs::copy(cmakeListsFile, destDir / "CMakeLists.txt", fs::copy_options::overwrite_existing);
-        info.cmakeIntegration = CMakeIntegrationType::SUBDIRECTORY;
+    // --- НАЧАЛО КЛЮЧЕВОГО ИЗМЕНЕНИЯ ---
+    // Проверяем не просто наличие папки, а наличие папки С МАРКЕРОМ УСПЕХА
+    if (fs::exists(scriptDir) && fs::exists(scriptDir / ".wpn_success")) {
+        std::cout << "  -> [CACHE] Найдены валидные скрипты установки в " << scriptDir.string() << ". Пропускаем git clone." << std::endl;
     } else {
-        std::cout << "  -> ℹ️  CMake-файл не найден в репозитории скриптов. Предполагается, что install.sh создал его сам." << std::endl;
-        determineAndSetCMakeIntegration(destDir, info);
+        // Если папка есть, но маркера нет, - это неполный кэш. Удаляем его.
+        if (fs::exists(scriptDir)) {
+            std::cout << "  -> [CACHE] ⚠️  Обнаружен неполный кэш скриптов (отсутствует .wpn_success). Удаление..." << std::endl;
+            try {
+                fs::remove_all(scriptDir);
+            } catch (const fs::filesystem_error& e) {
+                std::cerr << "  -> [CACHE] ❌ Не удалось удалить неполный кэш: " << e.what() << std::endl;
+                return false; // Если не можем очистить, лучше остановиться
+            }
+        }
+
+        std::cout << "  -> [NETWORK] Скрипты не найдены в кэше. Загрузка из сети..." << std::endl;
+        fs::create_directories(DEPENDENCY_SOURCES_DIR);
+        std::string cloneCmd = "git clone --depth 1 " + info.url + " " + scriptDir.string();
+        if (!executeCommand(cloneCmd)) {
+            // Не удаляем папку, чтобы не качать заново при временной ошибке сети,
+            // но на следующем запуске она будет удалена как неполный кэш.
+            return false;
+        }
+
+        // <<< ГЛАВНОЕ ИСПРАВЛЕНИЕ: Создаем маркер успеха для самих скриптов >>>
+        std::cout << "  -> ✅ Скрипты загружены. Создание маркера..." << std::endl;
+        try {
+            std::ofstream success_marker(scriptDir / ".wpn_success");
+            success_marker << "cloned_from: " << info.url << std::endl;
+        } catch (const std::exception& e) {
+            std::cerr << "  -> ⚠️ ВНИМАНИЕ: Не удалось создать маркер .wpn_success для скриптов. Кэш может быть недействительным." << std::endl;
+        }
+    }
+    // --- КОНЕЦ КЛЮЧЕВОГО ИЗМЕНЕНИЯ ---
+
+    // Запускаем скрипты установки (эта функция уже проверяет, не был ли пакет собран ранее)
+    if (!runPackageScripts(info, scriptDir)) {
+        return false;
     }
 
-    fs::remove_all(tmpCloneDir);
+    // Создаем символическую ссылку в .library/.cmake/deps/
+    fs::path symlinkPath = PROJECT_ROOT_DIR / DEPS_ROOT_DIR / versionedName;
+    try {
+        if (fs::exists(symlinkPath)) {
+            fs::remove_all(symlinkPath);
+        }
+        fs::create_directories(symlinkPath.parent_path());
+        fs::create_directory_symlink(scriptDir, symlinkPath);
+        std::cout << "  -> ✅ Создана символическая ссылка: " << symlinkPath.string() << " -> " << scriptDir.string() << std::endl;
+    } catch (const fs::filesystem_error& e) {
+        std::cerr << "  -> ❌ Ошибка при создании символической ссылки: " << e.what() << std::endl;
+        return false;
+    }
+
+    // Определяем тип CMake интеграции
+    determineAndSetCMakeIntegration(symlinkPath, info);
+
     return true;
 }
 
 bool installLocal(PackageInfo& info) {
     fs::path srcPath = info.url;
-    fs::path destPath = PROJECT_ROOT_DIR / DEPS_ROOT_DIR / info.name;
+
+    // Если версия "auto", пытаемся прочитать её из package.json локального пакета
+    if (info.version == "auto") {
+        auto [localName, localVersion] = readPackageInfoFromManifest(srcPath / PACKAGE_MANIFEST_FILE);
+        if (!localVersion.empty()) {
+            info.version = localVersion;
+            std::cout << "  -> ℹ️  Версия пакета '" << info.name << "' определена из package.json: " << localVersion << std::endl;
+        } else {
+            info.version = "latest";
+            std::cout << "  -> ⚠️ ВНИМАНИЕ: Не удалось определить версию пакета '" << info.name << "' из package.json. Используется 'latest'." << std::endl;
+        }
+    }
+
+    // Создаем имя с версией
+    std::string versionedName = info.name + "@" + info.version;
+    fs::path destPath = PROJECT_ROOT_DIR / DEPS_ROOT_DIR / versionedName;
 
     std::cout << "  -> Применяется стратегия LOCAL_PATH (создание символической ссылки)." << std::endl;
     try {
@@ -659,9 +880,13 @@ Dependencies readPackagesFile(const fs::path& path, const fs::path& basePath) {
                     info.strategy = InstallStrategy::LOCAL_PATH;
                     fs::path relativePath = valueStr.substr(5);
                     info.url = fs::canonical(basePath / relativePath).string();
+                    // Для локальных пакетов версия берется из package.json самого пакета
+                    info.version = "auto";
                 } else if (valueStr.rfind("http", 0) == 0 || valueStr.rfind("git", 0) == 0) {
                     info.strategy = InstallStrategy::GIT_URL_EXPLICIT;
                     info.url = valueStr;
+                    // Для Git URL версия по умолчанию "auto" (последняя версия)
+                    info.version = "auto";
                 } else {
                     info.strategy = InstallStrategy::CUSTOM_SCRIPT;
                     info.version = valueStr;
@@ -704,47 +929,35 @@ PackageInfo createConventionPackageInfo(const std::string& name, const std::stri
 
 bool installPackage(PackageInfo& info) {
     std::cout << "\n--- Установка пакета: " << info.name << " ---" << std::endl;
-    fs::path installPath = PROJECT_ROOT_DIR / DEPS_ROOT_DIR / info.name;
+    // Создаем имя с версией
+    std::string versionedName = info.name + "@" + info.version;
+    fs::path symlinkPath = PROJECT_ROOT_DIR / DEPS_ROOT_DIR / versionedName;
 
-    if (info.strategy != InstallStrategy::CUSTOM_SCRIPT && fs::exists(installPath) && !fs::is_empty(installPath)) {
+    // Проверяем, существует ли уже символическая ссылка
+    if (fs::exists(symlinkPath) && !fs::is_empty(symlinkPath)) {
         std::cout << "  -> Пакет уже установлен. Чтение его зависимостей..." << std::endl;
         fs::path dependencyManifestBasePath;
         if (info.strategy == InstallStrategy::LOCAL_PATH) {
             dependencyManifestBasePath = fs::path(info.url).parent_path();
             determineAndSetCMakeIntegration(fs::path(info.url), info);
         } else {
-            dependencyManifestBasePath = installPath;
-            determineAndSetCMakeIntegration(installPath, info);
+            dependencyManifestBasePath = symlinkPath;
+            determineAndSetCMakeIntegration(symlinkPath, info);
         }
-        readManifestData(installPath, info, dependencyManifestBasePath);
+        readManifestData(symlinkPath, info, dependencyManifestBasePath);
         return true;
     }
 
     bool success = false;
     switch (info.strategy) {
         case InstallStrategy::GIT_URL_EXPLICIT: {
-            if (info.isConventionGenerated && !info.version.empty()) {
-                if (fs::exists(installPath)) fs::remove_all(installPath);
-
-                // <<< ИЗМЕНЕНИЕ: Обработка "auto" для Git >>>
-                if (info.version == "auto" || info.version == "*" || info.version == "latest") {
-                    std::cout << "  -> [GIT] Версия 'auto'. Попытка клонировать ветку 'main'..." << std::endl;
-                    std::string cmd_main = "git clone --depth 1 -b main " + info.url + " " + installPath.string();
-                    success = executeCommand(cmd_main);
-                    if (!success) {
-                        std::cout << "  -> [GIT] Не удалось клонировать 'main'. Попытка клонировать ветку 'master'..." << std::endl;
-                        std::string cmd_master = "git clone --depth 1 -b master " + info.url + " " + installPath.string();
-                        success = executeCommand(cmd_master);
-                    }
-                } else {
-                    // Стандартная логика для конкретной версии (тега)
-                    std::string cmd = "git clone -b " + info.version + " --depth 1 " + info.url + " " + installPath.string();
-                    success = executeCommand(cmd);
-                }
-            } else {
-                success = installGitClone(info);
+            // Обработка версии "auto" для всех Git URL пакетов
+            if (info.version == "auto" || info.version == "*" || info.version == "latest") {
+                std::cout << "  -> [GIT] Версия 'auto'. Попытка клонировать ветку 'main'..." << std::endl;
+                info.version = "latest"; // Устанавливаем версию перед клонированием
             }
-            if (success) determineAndSetCMakeIntegration(installPath, info);
+            success = installGitClone(info);
+            if (success) determineAndSetCMakeIntegration(symlinkPath, info);
             break;
         }
         case InstallStrategy::LOCAL_PATH:
@@ -755,8 +968,8 @@ bool installPackage(PackageInfo& info) {
             }
             break;
         case InstallStrategy::CUSTOM_SCRIPT:
-            // PKG_VERSION будет "auto", что может потребовать доработки в файлах install.sh
             success = installCustomScript(info);
+            if (success) determineAndSetCMakeIntegration(symlinkPath, info);
             break;
         default:
             std::cerr << "  -> ❌ ОШИБКА: Неизвестная стратегия для " << info.name << std::endl;
@@ -768,9 +981,9 @@ bool installPackage(PackageInfo& info) {
         if (info.strategy == InstallStrategy::LOCAL_PATH) {
             dependencyManifestBasePath = fs::path(info.url).parent_path();
         } else {
-            dependencyManifestBasePath = installPath;
+            dependencyManifestBasePath = symlinkPath;
         }
-        readManifestData(installPath, info, dependencyManifestBasePath);
+        readManifestData(symlinkPath, info, dependencyManifestBasePath);
     }
     return success;
 }
@@ -789,6 +1002,8 @@ void cleanupTempScripts() {
     }
 }
 
+
+// ЗАМЕНИТЕ ВСЮ ФУНКЦИЮ runInstallCommand
 void runInstallCommand(const std::string& packagesFilePath) {
     std::cout << "=== Запуск команды 'install' ===" << std::endl;
     std::cout << "Корневой каталог проекта: " << PROJECT_ROOT_DIR.string() << std::endl;
@@ -813,51 +1028,91 @@ void runInstallCommand(const std::string& packagesFilePath) {
             std::string current_name = work_queue[head++];
             PackageInfo& info = dependencies.at(current_name);
 
-            // <<< ИЗМЕНЕНИЕ: Основная логика проверки локального репозитория. >>>
-            // Проверяем, если это зависимость вида "имя": "версия"
-            // <<< ИЗМЕНЕНИЕ: Логика осталась прежней, но теперь она вызывает обновленную, более мощную функцию поиска >>>
-            if (info.strategy == InstallStrategy::CUSTOM_SCRIPT && info.isConventionGenerated) {
-                // info.version здесь - это строка требования, например "^1.2.3" или "auto"
-                fs::path localPath = findPackageInLocalRepositories(info.name, info.version);
-                if (!localPath.empty()) {
-                    std::cout << "  -> Переключение на стратегию LOCAL_PATH для пакета " << info.name << std::endl;
-                    info.strategy = InstallStrategy::LOCAL_PATH;
-                    info.url = localPath.string();
-                    // Важно: нужно обновить версию в info до конкретной найденной, а не оставлять "^1.2.3"
-                    info.version = readPackageInfoFromManifest(localPath / PACKAGE_MANIFEST_FILE).second;
-                    info.isConventionGenerated = false;
+            std::string tempVersion = info.version;
+            if (tempVersion == "auto" || tempVersion == "*" || tempVersion == "latest") {
+                tempVersion = "latest";
+            }
+            std::string versionedName = info.name + "@" + tempVersion;
+            fs::path symlinkPath = PROJECT_ROOT_DIR / DEPS_ROOT_DIR / versionedName;
+
+            bool needsInstall = true;
+
+            // 1. Проверяем, есть ли симлинк основного пакета уже в проекте
+            if (fs::exists(symlinkPath) && !fs::is_empty(symlinkPath)) {
+                std::cout << "  -> [PROJECT] Пакет '" << current_name << "' уже установлен в проекте." << std::endl;
+                installPackage(info); // Читаем manifest, чтобы определить стратегию
+                needsInstall = false;
+
+                // --- НАЧАЛО ФИНАЛЬНОГО ИСПРАВЛЕНИЯ ---
+                // Если это пакет-установщик, мы ДОЛЖНЫ проверить, что его артефакт (.install) существует.
+                // Если артефакт был удален, его нужно пересобрать.
+                if (info.strategy == InstallStrategy::CUSTOM_SCRIPT) {
+                    fs::path cachedSourcePath = findPackageInSystemCache(info.name, tempVersion, CacheSearchType::SOURCE_ONLY);
+                    if (cachedSourcePath.empty()) {
+                        std::cout << "  -> [REBUILD] ⚠️  Артефакт сборки (." + DEPENDENCY_INSTALL_FOLDER_NAME + ") отсутствует. Запуск пересборки из кэша скриптов..." << std::endl;
+                        try {
+                            // Получаем путь к кэшированным скриптам из существующего симлинка
+                            fs::path scriptDir = fs::read_symlink(symlinkPath);
+                            if (!runPackageScripts(info, scriptDir)) {
+                                throw std::runtime_error("Не удалось выполнить пересборку пакета " + info.name);
+                            }
+                        } catch (const fs::filesystem_error& e) {
+                             throw std::runtime_error("Не удалось прочитать симлинк для пересборки: " + std::string(e.what()));
+                        }
+                    }
+                }
+                // --- КОНЕЦ ФИНАЛЬНОГО ИСПРАВЛЕНИЯ ---
+            }
+
+            // 2. Если в проекте нет, ищем в системном кэше (только основной пакет)
+            if (needsInstall) {
+                fs::path cachedPath = findPackageInSystemCache(info.name, tempVersion, CacheSearchType::MAIN_ONLY);
+                if (!cachedPath.empty()) {
+                    std::cout << "  -> Восстановление основного пакета из системного кэша..." << std::endl;
+                    try {
+                        fs::create_directories(symlinkPath.parent_path());
+                        fs::create_directory_symlink(cachedPath, symlinkPath);
+                        std::cout << "  -> ✅ Символическая ссылка успешно создана из кэша." << std::endl;
+                        determineAndSetCMakeIntegration(cachedPath, info);
+                        readManifestData(cachedPath, info, cachedPath.parent_path());
+                        needsInstall = false;
+                    } catch (const fs::filesystem_error& e) {
+                         std::cerr << "  -> ❌ Ошибка при создании симлинка из системного кэша: " << e.what() << std::endl;
+                    }
                 }
             }
-            // <<< КОНЕЦ ИЗМЕНЕНИЯ >>>
 
-
-            if (info.isConventionGenerated) {
-                // <<< ВАЖНОЕ ЗАМЕЧАНИЕ >>>
-                // Если мы дошли сюда с версией типа "^1.2.3", то это значит, что локально
-                // пакет не найден. Текущая реализация не может найти "лучшую" версию
-                // из удаленного Git-репозитория (это требует сканирования всех тегов, что
-                // очень сложно и медленно). Поэтому для Git будет работать только
-                // "auto" или точная версия. `finalizeConventionStrategy` просто
-                // переключит стратегию на GIT_URL_EXPLICIT.
-                finalizeConventionStrategy(info);
+            // 3. Если флаг все еще true, значит пакет нужно установить "с нуля"
+            if (needsInstall) {
+                if (info.strategy == InstallStrategy::CUSTOM_SCRIPT && info.isConventionGenerated) {
+                    fs::path localPath = findPackageInLocalRepositories(info.name, info.version);
+                    if (!localPath.empty()) {
+                        info.strategy = InstallStrategy::LOCAL_PATH;
+                        info.url = localPath.string();
+                        info.version = readPackageInfoFromManifest(localPath / PACKAGE_MANIFEST_FILE).second;
+                        info.isConventionGenerated = false;
+                    }
+                }
+                if (info.isConventionGenerated) {
+                    finalizeConventionStrategy(info);
+                }
+                if (!installPackage(info)) {
+                    // ... обработка ошибки ...
+                    std::cerr << "\n  -> ❌ КРИТИЧЕСКАЯ ОШИБКА: Установка пакета '" << current_name << "' не удалась. Аварийное завершение." << std::endl;
+                    stopSudoTimer();
+                    cleanupTempScripts();
+                    exit(1);
+                }
             }
 
-            // if (!installPackage(info)) {
-            //     std::cerr << "\n  -> ❌ ОШИБКА: Установка пакета '" << current_name << "' не удалась." << std::endl;
-            //     allSuccessful = false;
-            //     continue;
-            // }
-            // Обработка установки
-            if (!installPackage(info)) {
-                // --- КРИТИЧЕСКОЕ ИЗМЕНЕНИЕ: Немедленное завершение при ошибке ---
-                std::cerr << "\n  -> ❌ КРИТИЧЕСКАЯ ОШИБКА: Установка пакета '" << current_name << "' не удалась. Аварийное завершение." << std::endl;
-                stopSudoTimer(); // Остановка фонового таймера sudo
-                cleanupTempScripts(); // Очистка временных файлов
-                exit(1); // Немедленное завершение программы с кодом ошибки
-                // -----------------------------------------------------------------
+            // Гарантируем наличие .install симлинка, ТОЛЬКО для пакетов, которые его генерируют.
+            if (info.strategy == InstallStrategy::CUSTOM_SCRIPT) {
+                ensureSourcePackageSymlink(info);
             }
 
+            // Обработка вложенных зависимостей
             if (!info.internalDependencies.empty()) {
+                // ... код ...
                 std::cout << "  -> Найдены вложенные зависимости для '" << current_name << "': ";
                 for (const auto& [dep_name, dep_value] : info.internalDependencies) {
                     std::cout << dep_name << "@" << dep_value << " ";
@@ -871,8 +1126,8 @@ void runInstallCommand(const std::string& packagesFilePath) {
             }
         }
 
+        // ... остальная часть функции ...
         std::cout << "\n--- Разрешение зависимостей завершено ---" << std::endl;
-
         if (allSuccessful) {
             std::cout << "\n✅ Все пакеты дерева зависимостей успешно установлены." << std::endl;
             std::vector<std::string> sorted = topologicalSort(dependencies);
@@ -883,7 +1138,6 @@ void runInstallCommand(const std::string& packagesFilePath) {
         } else {
             std::cout << "\n⚠️ Установка завершена с ошибками. Проверьте логи выше." << std::endl;
         }
-
         stopSudoTimer();
 
     } catch (const std::exception& e) {
@@ -892,7 +1146,6 @@ void runInstallCommand(const std::string& packagesFilePath) {
         cleanupTempScripts();
         exit(1);
     }
-
     cleanupTempScripts();
     std::cout << "===============================" << std::endl;
 }

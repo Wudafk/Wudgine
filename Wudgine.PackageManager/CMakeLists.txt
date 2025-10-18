@@ -17,7 +17,7 @@ add_compile_options(-w)
 
 # ===========
 
-include(${CMAKE_SOURCE_DIR}/package_scripts/com.nlohmann.json/include.cmake)
+add_subdirectory(${CMAKE_SOURCE_DIR}/package_scripts/com.third_party.nlohmann_json)
 
 set(LibraryName "wpm")
 

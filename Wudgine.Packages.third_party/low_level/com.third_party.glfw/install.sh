@@ -9,7 +9,7 @@ BASE_URL="https://github.com/glfw/glfw/releases/download/${GLFW_VERSION}"
 ARCHIVE_FILE_NAME="glfw-${GLFW_VERSION}.zip"
 ARCHIVE_FILE_PATH="${THIRD_PARTY_DEPS_SOURCES_DIR}/${ARCHIVE_FILE_NAME}"
 GLFW_DIR_NAME="glfw-${GLFW_VERSION}"
-FINAL_DIR="${THIRD_PARTY_DEPS_SOURCES_DIR}/com.third_party.glfw.source"
+FINAL_DIR="${THIRD_PARTY_DEPS_SOURCES_DIR}/com.third_party.glfw.${DEPENDENCY_INSTALL_FOLDER_NAME}"
 LOG_PREFIX="[glfw-installer]"
 
 echo "$LOG_PREFIX Загрузка GLFW ${GLFW_VERSION}..."

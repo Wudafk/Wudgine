@@ -1,7 +1,7 @@
 {
   "name": "com.third_party.glfw",
   "version": "3.3.8",
-  "has_install_scripts": true,
+  "install": "script",
   "has_build_scripts": true,
   "link_libraries": [
     "tp::glfw"

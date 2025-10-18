@@ -1,6 +1,7 @@
 {
   "name": "com.third_party.ultralight",
   "version": "main",
+  "install": "unknown",
   "link_libraries": [
     "tp::Ultralight"
   ]

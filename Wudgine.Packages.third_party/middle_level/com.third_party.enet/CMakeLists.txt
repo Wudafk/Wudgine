@@ -1,3 +1,5 @@
+
+set(DEPENDENCY_INSTALL_FOLDER_NAME "install")
 # CMake module to find and build the ENet library from source.
 # This approach is cross-platform as it relies on ENet's own CMakeLists.txt
 # to handle the build process for the current platform (Windows, macOS, Linux, etc).
@@ -6,7 +8,7 @@
 
 # Define the path to the ENet source code, downloaded by the script.
 # Assumes THIRD_PARTY_DEPS_SOURCES_DIR is set in your main CMakeLists.txt
-set(ENET_SOURCE_DIR "${THIRD_PARTY_DEPS_SOURCES_DIR}/com.third_party.enet.source")
+set(ENET_SOURCE_DIR "${THIRD_PARTY_DEPS_SOURCES_DIR}/com.third_party.enet.${DEPENDENCY_INSTALL_FOLDER_NAME}@1.3.18")
 
 # Check if the source directory exists.
 if(EXISTS "${ENET_SOURCE_DIR}/CMakeLists.txt")

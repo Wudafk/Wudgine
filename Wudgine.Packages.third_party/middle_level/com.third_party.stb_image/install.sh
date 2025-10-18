@@ -44,8 +44,7 @@ DepInstall() {
   DEP_GIT_URL=$2
   DEP_GIT_TAG=$3
 
-  DownloadDependency "${DEP_NAME}.${DEPENDENCY_INSTALL_FOLDER_NAME}" "${DEP_GIT_TAG}" "${DEP_GIT_URL}"
+  DownloadDependency "${DEP_NAME}.${DEPENDENCY_INSTALL_FOLDER_NAME}@${PKG_VERSION}" "${DEP_GIT_TAG}" "${DEP_GIT_URL}"
 }
 
-
-DepInstall "com.third_party.stb.source" "https://github.com/nothings/stb.git" "master"
+DepInstall "com.third_party.stb" "https://github.com/nothings/stb.git" ${PKG_VERSION}

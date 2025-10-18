@@ -7,8 +7,8 @@ add_library(VulkanInterface INTERFACE)
 #set(UL_PLATFORM "macos")
 if (WIN32)
 #if(UL_PLATFORM MATCHES "windows")
-    set(VULKAN_INCLUDE_DIR "${THIRD_PARTY_DEPS_SOURCES_DIR}/com.third_party.vulkan.source/macOS/include")
-    set(VULKAN_SDK_ROOT "${THIRD_PARTY_DEPS_SOURCES_DIR}/com.third_party.vulkan.source/windows")
+    set(VULKAN_INCLUDE_DIR "${THIRD_PARTY_DEPS_SOURCES_DIR}/com.third_party.vulkan.install@1.4.328.1/macOS/include")
+    set(VULKAN_SDK_ROOT "${THIRD_PARTY_DEPS_SOURCES_DIR}/com.third_party.vulkan.install@1.4.328.1/windows")
 
     # 2. Установите подсказки для поиска Vulkan
     # FindVulkan.cmake проверит эти переменные, чтобы найти SDK

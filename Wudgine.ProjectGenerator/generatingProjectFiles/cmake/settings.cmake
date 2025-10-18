@@ -1,0 +1,1 @@
+set(ProjectName "WudgineHub")

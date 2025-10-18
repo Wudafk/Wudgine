@@ -1,1 +1,0 @@
-set(ProjectName "Example Project Name")

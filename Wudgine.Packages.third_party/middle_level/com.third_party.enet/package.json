@@ -1,7 +1,7 @@
 {
   "name": "com.third_party.enet",
   "version": "1.3.18",
-  "has_install_scripts": true,
+  "install": "script",
   "link_libraries": [
     "tp::enet"
   ]

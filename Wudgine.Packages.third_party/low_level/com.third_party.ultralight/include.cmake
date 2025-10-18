@@ -1,6 +1,6 @@
 # Ultralight.cmake
 
-set(ULTRALIGHT_SDK_ROOT "${THIRD_PARTY_DEPS_SOURCES_DIR}/com.third_party.ultralight.source")
+set(ULTRALIGHT_SDK_ROOT "${THIRD_PARTY_DEPS_SOURCES_DIR}/com.third_party.ultralight.install@main")
 
 # Создаем интерфейсную библиотеку.
 add_library(UltralightInterface INTERFACE)

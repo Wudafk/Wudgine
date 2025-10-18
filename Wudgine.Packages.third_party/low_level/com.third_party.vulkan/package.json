@@ -1,7 +1,7 @@
 {
   "name": "com.third_party.vulkan",
   "version": "1.4.328.1",
-  "has_install_scripts": true,
+  "install": "script",
   "has_build_scripts": true,
   "link_libraries": [
     "tp::Vulkan"

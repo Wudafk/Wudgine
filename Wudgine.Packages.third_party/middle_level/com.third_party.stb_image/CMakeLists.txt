@@ -1,5 +1,5 @@
-# Устанавливаем путь к исходникам stb
-set(STB_SUBMODULE_PATH "${THIRD_PARTY_DEPS_SOURCES_DIR}/com.third_party.stb.source")
+set(DEPENDENCY_INSTALL_FOLDER_NAME "install")
+set(STB_SUBMODULE_PATH "${THIRD_PARTY_DEPS_SOURCES_DIR}/com.third_party.stb.${DEPENDENCY_INSTALL_FOLDER_NAME}@master")
 
 # Проверяем, существует ли папка
 if(NOT EXISTS "${STB_SUBMODULE_PATH}/stb_image.h")

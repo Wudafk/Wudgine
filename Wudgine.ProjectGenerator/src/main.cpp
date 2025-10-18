@@ -12,10 +12,15 @@
 #include "generatingProjectFilesCpp/assets/CMakeLists.txt.cpp"
 #include "generatingProjectFilesCpp/CMakeLists.txt.cpp"
 #include "generatingProjectFilesCpp/cmake/CMakeLists.txt.cpp"
-#include "generatingProjectFilesCpp/cmake/includeDeps.cmake.cpp"
 #include "generatingProjectFilesCpp/cmake/environment.cmake.cpp"
+#include "generatingProjectFilesCpp/cmake/includeDeps.cmake.cpp"
+#include "generatingProjectFilesCpp/cmake/linkLibs.cmake.cpp"
 #include "generatingProjectFilesCpp/cmake/methods.cmake.cpp"
-#include "generatingProjectFilesCpp/cmake/project.cmake.cpp"
+#include "generatingProjectFilesCpp/cmake/output.cmake.cpp"
+#include "generatingProjectFilesCpp/cmake/outputApply.cmake.cpp"
+#include "generatingProjectFilesCpp/cmake/platform.cmake.cpp"
+#include "generatingProjectFilesCpp/cmake/settings.cmake.cpp"
+#include "generatingProjectFilesCpp/cmake/processSettings.cmake.cpp"
 #include "generatingProjectFilesCpp/CMakePresets.json.cpp"
 #include "generatingProjectFilesCpp/packages.json.cpp"
 #include "generatingProjectFilesCpp/headless_packages.json.cpp"
@@ -153,10 +158,15 @@ const std::vector<std::map<std::string, std::string>> PROJECT_FILES_TO_GENERATE 
     // SpinSystem_hpp,
     // main_cpp,
     CMakeLists_txt,
-    includeDeps_cmake,
     environment_cmake,
+    includeDeps_cmake,
+    linkLibs_cmake,
     methods_cmake,
-    project_cmake,
+    output_cmake,
+    outputApply_cmake,
+    platform_cmake,
+    settings_cmake,
+    processSettings_cmake,
     MainCMakeLists_txt, // Главный CMakeLists.txt
     CMakePresets_json
 };

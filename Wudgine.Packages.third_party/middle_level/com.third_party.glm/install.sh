@@ -3,12 +3,12 @@ set -euo pipefail
 
 # Используем конкретную стабильную версию, например, 1.0.1
 # Это надёжнее, чем "unstable".
-GLM_VERSION="1.0.1"
+GLM_VERSION="${PKG_VERSION}"
 BASE_URL="https://github.com/g-truc/glm/archive/refs/tags"
 ARCHIVE_FILE_NAME="${GLM_VERSION}.zip"
 ARCHIVE_FILE_PATH="${THIRD_PARTY_DEPS_SOURCES_DIR}/${ARCHIVE_FILE_NAME}"
 GLM_DIR_NAME="glm-${GLM_VERSION}"
-FINAL_DIR="${THIRD_PARTY_DEPS_SOURCES_DIR}/com.third_party.glm.source"
+FINAL_DIR="${THIRD_PARTY_DEPS_SOURCES_DIR}/com.third_party.glm.${DEPENDENCY_INSTALL_FOLDER_NAME}@${PKG_VERSION}"
 LOG_PREFIX="[glm-installer]"
 
 echo "$LOG_PREFIX Загрузка GLM ${GLM_VERSION}..."

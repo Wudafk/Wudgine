@@ -7,7 +7,7 @@ const std::map<std::string, std::string> settings_cmake = {
     },
     {
         "content", R"raw(
-set(ProjectName "WudgineHub")
+set(ProjectName "ProjectName")
 )raw"
     }
 };

@@ -169,7 +169,6 @@ const std::vector<std::map<std::string, std::string>> PROJECT_FILES_TO_GENERATE 
     output_cmake,
     outputApply_cmake,
     platform_cmake,
-    settings_cmake,
     processSettings_cmake,
     MainCMakeLists_txt, // Главный CMakeLists.txt
     CMakePresets_json
@@ -180,7 +179,19 @@ const std::map<std::string, std::map<std::string, std::string>> PROJECT_PACKAGES
     {"headless", headless_packages_json}
 };
 
-bool runCreateCommand(const fs::path& projectPath, const std::string& projectType) {
+void replace_all(std::string& str, const std::string& from, const std::string& to) {
+    if (from.empty())
+        return;
+    size_t start_pos = 0;
+    while ((start_pos = str.find(from, start_pos)) != std::string::npos) {
+        str.replace(start_pos, from.length(), to);
+        // Перемещаем позицию для следующего поиска, чтобы избежать бесконечного цикла,
+        // если `to` содержит `from` (например, замена "a" на "ba")
+        start_pos += to.length();
+    }
+}
+
+bool runCreateCommand(const std::string &projectName, const fs::path& projectPath, const std::string& projectType) {
     G_CURRENT_PROJECT_ROOT = projectPath;
     std::cout << "✨ === Запуск команды 'create' ===" << std::endl;
     std::cout << "Корневой каталог проекта: " << G_CURRENT_PROJECT_ROOT.string() << std::endl;
@@ -203,6 +214,19 @@ bool runCreateCommand(const fs::path& projectPath, const std::string& projectTyp
             }
             break;
         }
+    }
+
+    std::map<std::string, std::string> settings_cmake_instance = settings_cmake;
+    auto settingsCmakeContent = settings_cmake_instance.at("content");
+    replace_all(settingsCmakeContent,
+        "set(ProjectName \"ProjectName\")",
+        "set(ProjectName \""+projectName+"\")"
+    );
+    settings_cmake_instance["content"] = settingsCmakeContent;
+
+    if (!writeContentToFile(settings_cmake_instance)) {
+        all_success = false;
+        // Продолжаем, чтобы увидеть все ошибки, но можем и выйти: return false;
     }
 
     if (all_success) {
@@ -234,7 +258,7 @@ int main(int argc, char* argv[]) {
         std::string projectType = "default";
         std::string editorVersion = "default";
 
-        std::string projectName = argv[1];
+        std::string projectName = argv[2];
         std::filesystem::path projectPath = fs::current_path();
 
         if (auto projectPathArg = getCmdOption(args, "--path")) {
@@ -253,7 +277,7 @@ int main(int argc, char* argv[]) {
             return 1;
         }
 
-        runCreateCommand(projectPath, projectType);
+        runCreateCommand(projectName, projectPath, projectType);
     } else {
         std::cerr << "❌ Ошибка: Неизвестная команда '" << command << "'.\n";
         return 1;

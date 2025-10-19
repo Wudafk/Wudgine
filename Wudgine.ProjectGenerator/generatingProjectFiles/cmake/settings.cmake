@@ -1,1 +1,1 @@
-set(ProjectName "WudgineHub")
+set(ProjectName "ProjectName")

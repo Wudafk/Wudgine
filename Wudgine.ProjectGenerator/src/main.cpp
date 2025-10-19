@@ -192,7 +192,7 @@ void replace_all(std::string& str, const std::string& from, const std::string& t
 }
 
 bool runCreateCommand(const std::string &projectName, const fs::path& projectPath, const std::string& projectType) {
-    G_CURRENT_PROJECT_ROOT = projectPath;
+    G_CURRENT_PROJECT_ROOT = projectPath / projectName;
     std::cout << "✨ === Запуск команды 'create' ===" << std::endl;
     std::cout << "Корневой каталог проекта: " << G_CURRENT_PROJECT_ROOT.string() << std::endl;
 
@@ -269,9 +269,9 @@ int main(int argc, char* argv[]) {
             projectType = projectTypeArg.value();
         }
 
-        // Создаем корневой каталог Wudgine, чтобы временный файл мог быть сохранен
+        // Создаем корневой каталог .library, чтобы временный файл мог быть сохранен
         try {
-            fs::create_directories(projectPath / LIBRARY_ROOT_DIR);
+            fs::create_directories(projectPath / projectName / LIBRARY_ROOT_DIR);
         } catch (const fs::filesystem_error& e) {
             std::cerr << "❌ ОШИБКА: Не удалось создать каталог " << LIBRARY_ROOT_DIR << ": " << e.what() << std::endl;
             return 1;

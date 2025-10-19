@@ -330,7 +330,7 @@ void initializeLocalRepositories() {
 
     // --- НАЧАЛО НОВОЙ ЛОГИКИ ---
     // 2. Затем ищем конфигурационный файл и добавляем пути из него
-    fs::path configPath = homePath / ".wudgine" / "wudgine.system.config.json";
+    fs::path configPath = homePath / ".wudgine" / "wudgine.config.json";
     if (fs::exists(configPath)) {
         std::cout << "  -> [CONFIG] Найден системный конфигурационный файл: " << configPath.string() << std::endl;
         try {

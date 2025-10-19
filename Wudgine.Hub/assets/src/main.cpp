@@ -12,6 +12,8 @@
 #include <algorithm>
 #include <stdexcept>
 
+#include "include/argsHelper.hpp"
+
 // Third-party library for parsing JSON.
 #include "nlohmann/json.hpp"
 
@@ -220,7 +222,7 @@ void runInstallCommand(const std::string& version) {
 }
 
 // <<< ИЗМЕНЕНИЕ: Полностью переработанная команда 'new' >>>
-void runNewProjectCommand(const std::string& projectName) {
+void runNewProjectCommand(const fs::path& projectFolderPath, const std::string& projectName) {
     std::cout << "=== Create New Wudgine Project ===" << std::endl;
     auto editors = findInstalledEditors();
     if (editors.empty()) {
@@ -242,7 +244,7 @@ void runNewProjectCommand(const std::string& projectName) {
         return;
     }
 
-    fs::path projectPath = fs::current_path() / projectName;
+    fs::path projectPath = projectFolderPath / projectName;
     if (fs::exists(projectPath)) {
         std::cerr << "❌ A directory named '" << projectName << "' already exists here." << std::endl;
         return;
@@ -250,7 +252,7 @@ void runNewProjectCommand(const std::string& projectName) {
 
     // 2. Шаг 1: Создание проекта с помощью wpg
     std::cout << "\n--- Step 1: Generating project structure with WPG ---" << std::endl;
-    std::string wpg_command = "\"" + wpg_executable.string() + "\" create \"" + projectName + "\"";
+    std::string wpg_command = "\"" + wpg_executable.string() + "\" create \"" + projectName + "\" --path=\""+projectFolderPath.string()+"\"";
     if (!executeCommand(wpg_command)) {
         std::cerr << "❌ Project generation failed. Aborting." << std::endl;
         // wpg мог создать частичную директорию, стоит её удалить
@@ -313,6 +315,9 @@ int main(int argc, char* argv[]) {
         return 0;
     }
 
+    // 1. Преобразуем char* argv[] в удобный std::vector<std::string>
+    const std::vector<std::string> args(argv, argv + argc);
+
     std::string command = toLower(argv[1]);
 
     if (command == "editors" || command == "list-editors") {
@@ -330,7 +335,13 @@ int main(int argc, char* argv[]) {
             std::cerr << "❌ Error: The 'new' command requires a project name." << std::endl;
             return 1;
         }
-        runNewProjectCommand(argv[2]);
+        auto projectFolderPath = fs::current_path();
+
+        if (auto projectFolderPathArg = getCmdOption(args, "--path")) {
+            projectFolderPath = projectFolderPathArg.value();
+        }
+
+        runNewProjectCommand(projectFolderPath, argv[2]);
     } else if (command == "help") {
         printUsage();
     } else {

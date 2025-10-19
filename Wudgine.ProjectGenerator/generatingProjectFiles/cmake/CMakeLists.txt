@@ -72,10 +72,11 @@ target_link_libraries(
 
 message(STATUS "qweqwe GENERATED_BUILD_SCRIPT: ${GENERATED_BUILD_SCRIPT}")
 
-#include(build_logic.cmake)
+# --- Wudgine Project Builder Integration ---
 if(DEFINED GENERATED_BUILD_SCRIPT AND EXISTS "${GENERATED_BUILD_SCRIPT}")
     message(STATUS "Including dynamically generated build logic from: ${GENERATED_BUILD_SCRIPT}")
     include(${GENERATED_BUILD_SCRIPT})
 else()
     #    message(FATAL_ERROR "Build logic file was not provided. Please run configuration via the C++ builder application.")
 endif()
+# --- End Wudgine Project Builder Integration ---

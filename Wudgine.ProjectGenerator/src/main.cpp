@@ -26,6 +26,8 @@
 #include "generatingProjectFilesCpp/packages.json.cpp"
 #include "generatingProjectFilesCpp/headless_packages.json.cpp"
 
+#include "argsHelper.hpp"
+
 namespace fs = std::filesystem;
 
 fs::path G_CURRENT_PROJECT_ROOT;
@@ -213,8 +215,7 @@ bool runCreateCommand(const fs::path& projectPath, const std::string& projectTyp
 }
 
 int main(int argc, char* argv[]) {
-
-    if (argc < 2) {
+    if (argc < 3) {
         std::cout << "--- Генератор Проектов Wudgine ---\n";
         std::cout << "Использование: wpg <команда> [аргументы]\n";
         std::cout << "Доступные команды:\n";
@@ -222,18 +223,27 @@ int main(int argc, char* argv[]) {
         return 0;
     }
 
+    // 1. Преобразуем char* argv[] в удобный std::vector<std::string>
+    const std::vector<std::string> args(argv, argv + argc);
+
     std::string command = argv[1];
     std::transform(command.begin(), command.end(), command.begin(),
                     [](unsigned char c){ return std::tolower(c); });
 
     if (command == "create") {
-        std::filesystem::path projectPath = fs::current_path();
         std::string projectType = "default";
-        std::cout << "argc len = " << argc << std::endl;
-        if (argc > 2) projectPath = argv[2];
-        if (argc > 3) projectType = argv[3];
-        std::cout << "projectPath = " << projectPath << std::endl;
-        std::cout << "projectType = " << projectType << std::endl;
+        std::string editorVersion = "default";
+
+        std::string projectName = argv[1];
+        std::filesystem::path projectPath = fs::current_path();
+
+        if (auto projectPathArg = getCmdOption(args, "--path")) {
+            projectPath = projectPathArg.value();
+        }
+
+        if (auto projectTypeArg = getCmdOption(args, "--type")) {
+            projectType = projectTypeArg.value();
+        }
 
         // Создаем корневой каталог Wudgine, чтобы временный файл мог быть сохранен
         try {

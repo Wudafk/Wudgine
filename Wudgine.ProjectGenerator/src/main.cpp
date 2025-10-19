@@ -15,6 +15,7 @@
 #include "generatingProjectFilesCpp/cmake/environment.cmake.cpp"
 #include "generatingProjectFilesCpp/cmake/includeDeps.cmake.cpp"
 #include "generatingProjectFilesCpp/cmake/linkLibs.cmake.cpp"
+#include "generatingProjectFilesCpp/cmake/mainEmpty.cpp.cpp"
 #include "generatingProjectFilesCpp/cmake/methods.cmake.cpp"
 #include "generatingProjectFilesCpp/cmake/output.cmake.cpp"
 #include "generatingProjectFilesCpp/cmake/outputApply.cmake.cpp"
@@ -156,11 +157,12 @@ const std::vector<std::map<std::string, std::string>> PROJECT_FILES_TO_GENERATE 
     // CameraSystem_hpp,
     // CircularMotionSystem_hpp,
     // SpinSystem_hpp,
-    // main_cpp,
+    // main_cpp,mainEmpty
     CMakeLists_txt,
     environment_cmake,
     includeDeps_cmake,
     linkLibs_cmake,
+    mainEmpty_cpp,
     methods_cmake,
     output_cmake,
     outputApply_cmake,

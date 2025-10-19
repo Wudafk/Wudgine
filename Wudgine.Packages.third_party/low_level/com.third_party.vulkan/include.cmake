@@ -1,5 +1,10 @@
 add_library(VulkanInterface INTERFACE)
 
+set(VULKAN_VERSION "1.4.328.1")
+if (NOT DEFINED DEPENDENCY_INSTALL_FOLDER_NAME)
+set(DEPENDENCY_INSTALL_FOLDER_NAME "install")
+endif()
+
 # ----------------------------------------------------------------------
 # УСЛОВНАЯ НАСТРОЙКА ДЛЯ WINDOWS И MACOS
 # ----------------------------------------------------------------------
@@ -7,8 +12,8 @@ add_library(VulkanInterface INTERFACE)
 #set(UL_PLATFORM "macos")
 if (WIN32)
 #if(UL_PLATFORM MATCHES "windows")
-    set(VULKAN_INCLUDE_DIR "${THIRD_PARTY_DEPS_SOURCES_DIR}/com.third_party.vulkan.install@1.4.328.1/macOS/include")
-    set(VULKAN_SDK_ROOT "${THIRD_PARTY_DEPS_SOURCES_DIR}/com.third_party.vulkan.install@1.4.328.1/windows")
+    set(VULKAN_INCLUDE_DIR "${THIRD_PARTY_DEPS_SOURCES_DIR}/com.third_party.vulkan.${DEPENDENCY_INSTALL_FOLDER_NAME}@${VULKAN_VERSION}/macOS/include")
+    set(VULKAN_SDK_ROOT "${THIRD_PARTY_DEPS_SOURCES_DIR}/com.third_party.vulkan.${DEPENDENCY_INSTALL_FOLDER_NAME}@${VULKAN_VERSION}/windows")
 
     # 2. Установите подсказки для поиска Vulkan
     # FindVulkan.cmake проверит эти переменные, чтобы найти SDK
@@ -44,8 +49,8 @@ elseif (APPLE)
     #            ${Vulkan_LIBRARY_PATH}/${Vulkan_LIBRARY_FILE}
     #    )
 
-    set(VULKAN_INCLUDE_DIRS "${THIRD_PARTY_DEPS_SOURCES_DIR}/com.third_party.vulkan.source/macOS/include")
-    set(VULKAN_LIBRARIES "${THIRD_PARTY_DEPS_SOURCES_DIR}/com.third_party.vulkan.source/macOS/lib")
+    set(VULKAN_INCLUDE_DIRS "${THIRD_PARTY_DEPS_SOURCES_DIR}/com.third_party.vulkan.${DEPENDENCY_INSTALL_FOLDER_NAME}@${VULKAN_VERSION}/macOS/include")
+    set(VULKAN_LIBRARIES "${THIRD_PARTY_DEPS_SOURCES_DIR}/com.third_party.vulkan.${DEPENDENCY_INSTALL_FOLDER_NAME}@${VULKAN_VERSION}/macOS/lib")
 
     # Добавляем библиотеки, с которыми нужно слинковаться.
     # В Windows это vulkan-1.lib, в Linux - libvulkan.so, в macOS - libvulkan.dylib.

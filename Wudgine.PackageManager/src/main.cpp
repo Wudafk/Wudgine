@@ -396,6 +396,10 @@ void readManifestData(const fs::path& packagePath, PackageInfo& info, const fs::
     if (!fs::exists(manifestPath)) return;
 
     try {
+        // --- КЛЮЧЕВОЕ ИСПРАВЛЕНИЕ: Очищаем вектор перед чтением, чтобы избежать дублирования ---
+        info.linkLibraries.clear();
+        // -------------------------------------------------------------------------------------
+
         std::ifstream file(manifestPath);
         if (!file.is_open() || file.peek() == std::ifstream::traits_type::eof()) return;
 

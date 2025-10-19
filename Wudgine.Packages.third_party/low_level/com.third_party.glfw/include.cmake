@@ -1,6 +1,13 @@
 # glfw.cmake
 
-set(GLFW_ROOT "${THIRD_PARTY_DEPS_SOURCES_DIR}/com.third_party.glfw.source")
+
+set(GLFW_VERSION "3.3.8")
+if (NOT DEFINED DEPENDENCY_INSTALL_FOLDER_NAME)
+    set(DEPENDENCY_INSTALL_FOLDER_NAME "install")
+endif()
+
+
+set(GLFW_ROOT "${THIRD_PARTY_DEPS_SOURCES_DIR}/com.third_party.glfw.${DEPENDENCY_INSTALL_FOLDER_NAME}@${GLFW_VERSION}")
 
 # Создаем интерфейсную библиотеку
 add_library(GlfwInterface INTERFACE)

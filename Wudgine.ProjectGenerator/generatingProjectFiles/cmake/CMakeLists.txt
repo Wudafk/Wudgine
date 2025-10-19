@@ -43,6 +43,8 @@ add_compile_options(-w)
 file(GLOB_RECURSE PROJECT_SOURCES "${CMAKE_SOURCE_DIR}/assets/**/*.cpp")
 if(PROJECT_SOURCES)
     add_executable(${Project_Name} ${PROJECT_SOURCES})
+else()
+    add_executable(${Project_Name} "${CMAKE_SOURCE_DIR}/.library/.cmake/mainEmpty.cpp")
 endif()
 
 # --- Настройка путей вывода ---

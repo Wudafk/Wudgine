@@ -20,6 +20,7 @@ endmacro()
 
 include(environment.cmake)
 include(settings.cmake)
+include(processSettings.cmake)
 
 cmake_policy(SET CMP0140 NEW)
 cmake_minimum_required(VERSION 3.20 FATAL_ERROR)
@@ -49,7 +50,11 @@ add_compile_options(-w)
 
 # --- Определение исполняемого файла (Target) ---
 file(GLOB_RECURSE PROJECT_SOURCES "${CMAKE_SOURCE_DIR}/assets/**/*.cpp")
-add_executable(${Project_Name} ${PROJECT_SOURCES})
+if(PROJECT_SOURCES)
+    add_executable(${Project_Name} ${PROJECT_SOURCES})
+else()
+    add_executable(${Project_Name} "${CMAKE_SOURCE_DIR}/.library/.cmake/mainEmpty.cpp")
+endif()
 
 # --- Настройка путей вывода ---
 _include(output.cmake)

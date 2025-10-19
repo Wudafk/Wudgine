@@ -3,6 +3,7 @@
   "version": "1.4.328.1",
   "install": "script",
   "has_build_scripts": true,
+  "requires_admin": true,
   "link_libraries": [
     "tp::Vulkan"
   ]

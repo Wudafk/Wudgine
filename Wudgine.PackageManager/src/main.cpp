@@ -52,6 +52,7 @@ struct PackageInfo {
     bool isConventionGenerated = false;
     std::map<std::string, std::string> internalDependencies;
     std::vector<std::string> linkLibraries;
+    bool requiresAdmin = false;
     CMakeIntegrationType cmakeIntegration = CMakeIntegrationType::SUBDIRECTORY;
     PackageInfo() = default;
 };
@@ -262,6 +263,7 @@ void stopSudoTimer() {
 
 // --- 2. ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ ---
 
+// --- Вставьте этот код в раздел 2. ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ ---
 
 
 bool executeCommand(const std::string& command) {
@@ -405,11 +407,15 @@ void readManifestData(const fs::path& packagePath, PackageInfo& info, const fs::
 
         json data = json::parse(file);
 
-        // <<< НАЧАЛО ИЗМЕНЕНИЯ: Читаем новое поле "install" >>>
+        // <<<Читаем новое поле "install" >>>
         if (data.contains("install") && data["install"].is_string()) {
             info.installMethod = data["install"].get<std::string>();
         }
-        // <<< КОНЕЦ ИЗМЕНЕНИЯ >>>
+
+        // <<< Читаем флаг requires_admin >>>
+        if (data.contains("requires_admin") && data["requires_admin"].is_boolean()) {
+            info.requiresAdmin = data["requires_admin"].get<bool>();
+        }
 
         if (data.contains("dependencies") && data["dependencies"].is_object()) {
             for (auto& [depName, depValue] : data["dependencies"].items()) {
@@ -437,6 +443,40 @@ void readManifestData(const fs::path& packagePath, PackageInfo& info, const fs::
     } catch (const std::exception& e) {
         std::cerr << "  -> ⚠️ ВНИМАНИЕ: Не удалось прочитать данные из " << manifestPath.string() << ": " << e.what() << std::endl;
     }
+}
+
+// --- Вставьте этот код в раздел 2. ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ ---
+
+// <<< НОВАЯ ФУНКЦИЯ: Скачивает и парсит manifest, чтобы получить ключевые поля >>>
+bool fetchRemoteManifestInfo(PackageInfo& info) {
+    std::string rawUrl = info.url;
+    if (rawUrl.size() > 4 && rawUrl.substr(rawUrl.size() - 4) == ".git") {
+        rawUrl.resize(rawUrl.size() - 4);
+    }
+    size_t ghPos = rawUrl.find("github.com");
+    if (ghPos != std::string::npos) {
+        rawUrl.replace(ghPos, 10, "raw.githubusercontent.com");
+    }
+    rawUrl += "/main/" + PACKAGE_MANIFEST_FILE;
+
+    fs::path tempFile = PROJECT_ROOT_DIR / LIBRARY_ROOT_DIR / "temp_manifest_check.json";
+    std::string curlCmd = "curl -sS -L -f \"" + rawUrl + "\" -o \"" + tempFile.string() + "\"";
+
+    if (std::system(curlCmd.c_str()) != 0) {
+        if (fs::exists(tempFile)) fs::remove(tempFile);
+        return false;
+    }
+
+    try {
+        readManifestData(tempFile.parent_path(), info, tempFile.parent_path());
+    } catch (const std::exception& e) {
+        std::cerr << "  -> ⚠️ Ошибка при парсинге удаленного манифеста для " << info.name << ": " << e.what() << std::endl;
+        if (fs::exists(tempFile)) fs::remove(tempFile);
+        return false;
+    }
+
+    if (fs::exists(tempFile)) fs::remove(tempFile);
+    return true;
 }
 
 std::vector<std::string> topologicalSort(const Dependencies& dependencies) {
@@ -1073,13 +1113,87 @@ void runInstallCommand(const std::string& packagesFilePath) {
     std::cout << "=== Запуск команды 'install' ===" << std::endl;
     std::cout << "Корневой каталог проекта: " << PROJECT_ROOT_DIR.string() << std::endl;
 
-    if (!startSudoTimer()) {
-        cleanupTempScripts();
-        exit(1);
-    }
+    bool sudoTimerStarted = false; // Флаг для отслеживания, запущен ли таймер
 
     try {
         Dependencies dependencies = readPackagesFile(packagesFilePath, PROJECT_ROOT_DIR);
+
+// --- НАЧАЛО НОВОЙ ЛОГИКИ: ПРЕДВАРИТЕЛЬНАЯ ПРОВЕРКА ---
+        {
+            std::cout << "\n--- Анализ необходимости прав администратора... ---" << std::endl;
+            bool adminRightsNeeded = false;
+
+            std::vector<std::string> checkQueue;
+            for (const auto& pair : dependencies) {
+                checkQueue.push_back(pair.first);
+            }
+            std::map<std::string, PackageInfo> fullTree = dependencies;
+
+            size_t head = 0;
+            while(head < checkQueue.size() && !adminRightsNeeded) {
+                std::string currentName = checkQueue[head++];
+                PackageInfo info = fullTree.at(currentName);
+
+                // Определяем, нужно ли устанавливать/пересобирать пакет
+                std::string tempVersion = (info.version == "auto" || info.version == "*") ? "latest" : info.version;
+                fs::path mainSymlink = PROJECT_ROOT_DIR / DEPS_ROOT_DIR / (info.name + "@" + tempVersion);
+
+                bool needsAction = !fs::exists(mainSymlink);
+
+                // Чтобы узнать, нужна ли пересборка, нам НУЖНО прочитать manifest.
+                // Ищем его локально.
+                fs::path manifestSourcePath;
+                fs::path localRepoPath = findPackageInLocalRepositories(info.name, info.version);
+                if (!localRepoPath.empty()) {
+                    manifestSourcePath = localRepoPath;
+                } else if (fs::exists(mainSymlink)) {
+                    manifestSourcePath = mainSymlink;
+                } else {
+                    manifestSourcePath = findPackageInSystemCache(info.name, tempVersion, CacheSearchType::MAIN_ONLY);
+                }
+
+                if (!manifestSourcePath.empty()) {
+                    readManifestData(manifestSourcePath, info, manifestSourcePath.parent_path());
+                } else if (info.strategy == InstallStrategy::CUSTOM_SCRIPT) {
+                    fetchRemoteManifestInfo(info); // Идем в сеть, если нужно
+                }
+
+                // Теперь, зная info.installMethod, проверяем, не нужна ли пересборка
+                if (!needsAction && info.installMethod == "script") {
+                    fs::path installSymlink = PROJECT_ROOT_DIR / DEPS_ROOT_DIR / (info.name + ".install@" + tempVersion);
+                    if (!fs::exists(installSymlink)) {
+                        needsAction = true;
+                    }
+                }
+
+                // Если пакет требует действия и админских прав, выставляем флаг
+                if (needsAction && info.requiresAdmin) {
+                    std::cout << "  -> ℹ️  Пакет '" << info.name << "' требует установки/пересборки и прав администратора." << std::endl;
+                    adminRightsNeeded = true;
+                }
+
+                // Добавляем дочерние зависимости в очередь (если они еще не там)
+                 for (const auto& [dep_name, dep_value] : info.internalDependencies) {
+                    if (fullTree.find(dep_name) == fullTree.end()) {
+                        fullTree[dep_name] = createConventionPackageInfo(dep_name, dep_value);
+                        checkQueue.push_back(dep_name);
+                    }
+                }
+            }
+
+            if (adminRightsNeeded) {
+                if (startSudoTimer()) {
+                    sudoTimerStarted = true;
+                } else {
+                    throw std::runtime_error("Не удалось получить права администратора.");
+                }
+            } else {
+                std::cout << "  -> ✅ Права администратора не требуются." << std::endl;
+            }
+        }
+        // --- КОНЕЦ НОВОЙ ЛОГИКИ ---
+
+        // Основной цикл установки (остается почти без изменений)
         std::vector<std::string> work_queue;
         for (const auto& pair : dependencies) {
             work_queue.push_back(pair.first);
@@ -1090,6 +1204,7 @@ void runInstallCommand(const std::string& packagesFilePath) {
         bool allSuccessful = true;
 
         while (head < work_queue.size()) {
+            // ... (весь ваш существующий код внутри while остается здесь) ...
             std::string current_name = work_queue[head++];
             PackageInfo& info = dependencies.at(current_name);
 
@@ -1108,15 +1223,10 @@ void runInstallCommand(const std::string& packagesFilePath) {
                 installPackage(info); // Читаем manifest, чтобы узнать installMethod
                 needsInstall = false;
 
-                // --- КЛЮЧЕВОЕ ИСПРАВЛЕНИЕ ---
-                // Проверяем необходимость пересборки, только если в манифесте явно указано "install": "script"
-                std::cout << "Last CHECK: info.installMethod = " << info.installMethod << std::endl;
-                std::cout << "Last CHECK: info.installMethod.empty() = " << info.installMethod.empty() << std::endl;
                 if (!info.installMethod.empty()) {
                     fs::path cachedSourcePath = findPackageInSystemCache(info.name, tempVersion, CacheSearchType::SOURCE_ONLY);
                     if (cachedSourcePath.empty()) {
                         std::cout << "  -> [REBUILD] ⚠️  Артефакт сборки (.install) отсутствует." << std::endl;
-                        // if (info.installMethod == "script") {
                             std::cout << "  -> [REBUILD] ⚠️  Запуск пересборки..." << std::endl;
                             try {
                                 fs::path scriptDir = fs::read_symlink(symlinkPath);
@@ -1126,10 +1236,8 @@ void runInstallCommand(const std::string& packagesFilePath) {
                             } catch (const fs::filesystem_error& e) {
                                 throw std::runtime_error("Не удалось прочитать симлинк для пересборки: " + std::string(e.what()));
                             }
-                        // }
                     }
                 }
-                // --- КОНЕЦ КЛЮЧЕВОГО ИСПРАВЛЕНИЯ ---
             }
 
             // 2. Если в проекте нет, ищем в системном кэше
@@ -1166,18 +1274,16 @@ void runInstallCommand(const std::string& packagesFilePath) {
                 }
                 if (!installPackage(info)) {
                     std::cerr << "\n  -> ❌ КРИТИЧЕСКАЯ ОШИБКА: Установка пакета '" << current_name << "' не удалась. Аварийное завершение." << std::endl;
-                    stopSudoTimer();
+                    if (sudoTimerStarted) stopSudoTimer();
                     cleanupTempScripts();
                     exit(1);
                 }
             }
 
-            // Гарантируем наличие .install симлинка, ТОЛЬКО для пакетов, у которых "install": "script"
             if (!info.installMethod.empty()) {
                 ensureSourcePackageSymlink(info);
             }
 
-            // Обработка вложенных зависимостей
             if (!info.internalDependencies.empty()) {
                 std::cout << "  -> Найдены вложенные зависимости для '" << current_name << "': ";
                 for (const auto& [dep_name, dep_value] : info.internalDependencies) {
@@ -1192,7 +1298,6 @@ void runInstallCommand(const std::string& packagesFilePath) {
             }
         }
 
-        // ... остальная часть функции без изменений ...
         std::cout << "\n--- Разрешение зависимостей завершено ---" << std::endl;
         if (allSuccessful) {
             std::cout << "\n✅ Все пакеты дерева зависимостей успешно установлены." << std::endl;
@@ -1204,14 +1309,21 @@ void runInstallCommand(const std::string& packagesFilePath) {
         } else {
             std::cout << "\n⚠️ Установка завершена с ошибками. Проверьте логи выше." << std::endl;
         }
-        stopSudoTimer();
+
+        if (sudoTimerStarted) {
+            stopSudoTimer();
+        }
 
     } catch (const std::exception& e) {
         std::cerr << "\n❌ КРИТИЧЕСКАЯ ОШИБКА: " << e.what() << std::endl;
-        stopSudoTimer();
+        // Проверяем, был ли запущен таймер, перед тем как его останавливать
+        if (sudoTimerStarted) {
+            stopSudoTimer();
+        }
         cleanupTempScripts();
         exit(1);
     }
+
     cleanupTempScripts();
     std::cout << "===============================" << std::endl;
 }

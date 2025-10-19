@@ -44,7 +44,7 @@ struct ProjectInfo {
 };
 
 // Global paths. In a real app, these would be determined by the OS.
-const fs::path HUB_ROOT_DIR = fs::path(getenv("HOME")) / ".wudgine_hub";
+const fs::path HUB_ROOT_DIR = fs::path(getenv("HOME")) / ".wudgine/hub";
 const fs::path EDITORS_DIR = HUB_ROOT_DIR / "editors";
 const fs::path PROJECTS_FILE = HUB_ROOT_DIR / "projects.json";
 
@@ -86,6 +86,8 @@ std::string toLower(std::string str) {
 // Scans the installation directory to find all installed editor versions.
 std::vector<EditorVersion> findInstalledEditors() {
     std::vector<EditorVersion> versions;
+    std::cout << "qqq EDITORS_DIR = " << EDITORS_DIR << std::endl;
+    std::cout << "2 qqq EDITORS_DIR = " << EDITORS_DIR << std::endl;
     if (!fs::exists(EDITORS_DIR) || !fs::is_directory(EDITORS_DIR)) {
         return versions;
     }
@@ -153,6 +155,7 @@ void saveTrackedProjects(const std::vector<ProjectInfo>& projects) {
 // --- 3. COMMAND IMPLEMENTATIONS ---
 
 void runListEditorsCommand() {
+    std::cout << "=== Installed Wudgine Editor Versions ===" << std::endl;
     std::cout << "=== Installed Wudgine Editor Versions ===" << std::endl;
     auto editors = findInstalledEditors();
     if (editors.empty()) {

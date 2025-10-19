@@ -76,20 +76,50 @@ const std::string PACKAGE_MANIFEST_FILE = "package.json";
 const std::string CMAKE_DEPS_INCLUDE_FILE = "includeDeps.cmake";
 const std::string CMAKE_LIBS_INCLUDE_FILE = "linkLibs.cmake";
 
+
 // <<< Список путей к локальным репозиториям пакетов. >>>
-const std::vector<fs::path> LOCAL_PACKAGE_REPOSITORIES = {
-    "/Users/novaeiz/Wudafk/GameDev/Wudgine/Wudgine.Packages",
-    "/Users/novaeiz/Wudafk/GameDev/Wudgine/Wudgine.Packages.third_party",
-    // "/Users/novaeiz/MyFolder/OLD/GameDev/Godot4Games/WudgineHull/src",
-    // "/Users/novaeiz/MyFolder/OLD/GameDev/Godot4Games/WudgineHull/modules/Wudgine/modules"
-    // Пример для Windows: "C:/Users/YourUser/Documents/WudginePackages"
+const std::string USER_RELATIVE_SYSTEM_WUDGINE_ROOT = ".wudgine";
+const std::string USER_RELATIVE_SHARED_DATA_ROOT = USER_RELATIVE_SYSTEM_WUDGINE_ROOT + "/" + "shared_data";
+const std::string USER_RELATIVE_SHARED_DATA_ADDITIVE_ROOT = USER_RELATIVE_SYSTEM_WUDGINE_ROOT + "/" + "shared_data_additive";
+const std::string USER_RELATIVE_DependencySources_ROOT = USER_RELATIVE_SHARED_DATA_ROOT + "/" + "packages";
+const std::string USER_RELATIVE_DependencySources_ADDITIVE_ROOT = USER_RELATIVE_SHARED_DATA_ADDITIVE_ROOT + "/" + "packages";
+const std::string USER_RELATIVE_ThirdPartyDependencySources_ROOT = USER_RELATIVE_SHARED_DATA_ROOT + "/" + "packages_install";
+const std::string USER_RELATIVE_ThirdPartyDependencySources_ADDITIVE_ROOT = USER_RELATIVE_SHARED_DATA_ADDITIVE_ROOT + "/" + "packages_install";
+
+
+
+// <<< Список путей к локальным репозиториям пакетов. >>>
+const std::vector<fs::path> USER_RELATIVE_LOCAL_PACKAGE_REPOSITORIES = {
+    USER_RELATIVE_DependencySources_ROOT,
+    USER_RELATIVE_DependencySources_ADDITIVE_ROOT,
 };
 
 // <<< Список путей к локальным кэшам уже собранных .install пакетов. >>>
-const std::vector<fs::path> LOCAL_INSTALL_PACKAGE_REPOSITORIES = {
-    "/Users/novaeiz/Wudafk/GameDev/Wudgine/system_shared/LocalThirdPartyDependencySources"
-    // Например: "/opt/wudgine_cache/installed"
+const std::vector<fs::path> USER_RELATIVE_LOCAL_INSTALL_PACKAGE_REPOSITORIES = {
+    USER_RELATIVE_ThirdPartyDependencySources_ROOT,
+    USER_RELATIVE_ThirdPartyDependencySources_ADDITIVE_ROOT,
 };
+
+// <<< Глобальная переменная для хранения полных, вычисленных путей. >>>
+std::vector<fs::path> G_LOCAL_PACKAGE_REPOSITORIES;
+std::vector<fs::path> G_LOCAL_INSTALL_PACKAGE_REPOSITORIES;
+fs::path G_USER_RELATIVE_DependencySources_ROOT;
+fs::path G_USER_RELATIVE_ThirdPartyDependencySources_ROOT;
+
+// // <<< Список путей к локальным репозиториям пакетов. >>>
+// const std::vector<fs::path> LOCAL_PACKAGE_REPOSITORIES = {
+//     "/Users/novaeiz/Wudafk/GameDev/Wudgine/Wudgine.Packages",
+//     "/Users/novaeiz/Wudafk/GameDev/Wudgine/Wudgine.Packages.third_party",
+//     // "/Users/novaeiz/MyFolder/OLD/GameDev/Godot4Games/WudgineHull/src",
+//     // "/Users/novaeiz/MyFolder/OLD/GameDev/Godot4Games/WudgineHull/modules/Wudgine/modules"
+//     // Пример для Windows: "C:/Users/YourUser/Documents/WudginePackages"
+// };
+
+// // <<< Список путей к локальным кэшам уже собранных .install пакетов. >>>
+// const std::vector<fs::path> LOCAL_INSTALL_PACKAGE_REPOSITORIES = {
+//     "/Users/novaeiz/Wudafk/GameDev/Wudgine/system_shared/LocalThirdPartyDependencySources"
+//     // Например: "/opt/wudgine_cache/installed"
+// };
 
 // --- Вставьте этот код в раздел 2. ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ ---
 
@@ -99,7 +129,7 @@ fs::path findInstallPackage(const std::string& name, const std::string& version)
 
     std::string installPackageName = name + "." + DEPENDENCY_INSTALL_FOLDER_NAME + "@" + version;
 
-    for (const auto& repoPath : LOCAL_INSTALL_PACKAGE_REPOSITORIES) {
+    for (const auto& repoPath : G_LOCAL_INSTALL_PACKAGE_REPOSITORIES) {
         if (!fs::exists(repoPath) || !fs::is_directory(repoPath)) continue;
 
         fs::path potentialPath = repoPath / installPackageName;
@@ -127,11 +157,15 @@ fs::path findInstallPackage(const std::string& name, const std::string& version)
 fs::path findPackageInSystemCache(const std::string& name, const std::string& version, CacheSearchType searchType = CacheSearchType::ANY) {
     std::cout << "  -> [SYS CACHE] Поиск пакета " << name << "@" << version << " в системном кэше..." << std::endl;
 
-    const fs::path WUDGINE_SYSTEM_SHARED_ROOT = "/Users/novaeiz/Wudafk/GameDev/Wudgine/system_shared";
-    const std::vector<fs::path> SYSTEM_CACHE_DIRECTORIES = {
-        WUDGINE_SYSTEM_SHARED_ROOT / "DependencySources",
-        WUDGINE_SYSTEM_SHARED_ROOT / "ThirdPartyDependencySources"
-    };
+    // Create a new vector to hold the combined result
+    std::vector<fs::path> SYSTEM_CACHE_DIRECTORIES = G_LOCAL_PACKAGE_REPOSITORIES;
+
+    // Insert all elements from the second vector into the end of the new one
+    SYSTEM_CACHE_DIRECTORIES.insert(
+        SYSTEM_CACHE_DIRECTORIES.end(),
+        G_LOCAL_INSTALL_PACKAGE_REPOSITORIES.begin(),
+        G_LOCAL_INSTALL_PACKAGE_REPOSITORIES.end()
+    );
 
     std::string versionedName = name + "@" + version;
     std::string sourceVersionedName = name + "." + DEPENDENCY_INSTALL_FOLDER_NAME + "@" + version;
@@ -263,6 +297,75 @@ void stopSudoTimer() {
 
 // --- 2. ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ ---
 
+// Инициализирует глобальные пути к локальным репозиториям >>>
+void initializeLocalRepositories() {
+    // Получаем домашний каталог из переменной окружения HOME
+    const char* homeDir = getenv("HOME");
+    if (!homeDir) {
+        throw std::runtime_error("Критическая ошибка: Не удалось определить домашний каталог (переменная окружения HOME не установлена).");
+    }
+    fs::path homePath(homeDir);
+
+    // Очищаем глобальные векторы на случай повторного вызова
+    G_LOCAL_PACKAGE_REPOSITORIES.clear();
+    G_LOCAL_INSTALL_PACKAGE_REPOSITORIES.clear();
+
+    // 1. Сначала заполняем пути, жестко заданные в коде
+    for (const auto& relativePathStr : USER_RELATIVE_LOCAL_PACKAGE_REPOSITORIES) {
+        G_LOCAL_PACKAGE_REPOSITORIES.push_back(homePath / relativePathStr);
+    }
+    for (const auto& relativePathStr : USER_RELATIVE_LOCAL_INSTALL_PACKAGE_REPOSITORIES) {
+        G_LOCAL_INSTALL_PACKAGE_REPOSITORIES.push_back(homePath / relativePathStr);
+    }
+
+    G_USER_RELATIVE_DependencySources_ROOT = homePath / USER_RELATIVE_DependencySources_ROOT;
+    G_USER_RELATIVE_ThirdPartyDependencySources_ROOT = homePath / USER_RELATIVE_ThirdPartyDependencySources_ROOT;
+
+    if (!fs::exists(G_USER_RELATIVE_DependencySources_ROOT)) {
+        fs::create_directories(G_USER_RELATIVE_DependencySources_ROOT);
+    }
+    if (!fs::exists(G_USER_RELATIVE_ThirdPartyDependencySources_ROOT)) {
+        fs::create_directories(G_USER_RELATIVE_ThirdPartyDependencySources_ROOT);
+    }
+
+    // --- НАЧАЛО НОВОЙ ЛОГИКИ ---
+    // 2. Затем ищем конфигурационный файл и добавляем пути из него
+    fs::path configPath = homePath / ".wudgine" / "wudgine.system.config.json";
+    if (fs::exists(configPath)) {
+        std::cout << "  -> [CONFIG] Найден системный конфигурационный файл: " << configPath.string() << std::endl;
+        try {
+            std::ifstream configFile(configPath);
+            json data = json::parse(configFile);
+
+            // Добавляем пути для обычных пакетов
+            if (data.contains("USER_RELATIVE_LOCAL_PACKAGE_REPOSITORIES") && data["USER_RELATIVE_LOCAL_PACKAGE_REPOSITORIES"].is_array()) {
+                for (const auto& pathStr : data["USER_RELATIVE_LOCAL_PACKAGE_REPOSITORIES"]) {
+                    if (pathStr.is_string()) {
+                        fs::path newPath = homePath / pathStr.get<std::string>();
+                        G_LOCAL_PACKAGE_REPOSITORIES.push_back(newPath);
+                        std::cout << "    -> [CONFIG] Добавлен путь к репозиторию пакетов: " << newPath.string() << std::endl;
+                    }
+                }
+            }
+
+            // Добавляем пути для .install пакетов
+            if (data.contains("USER_RELATIVE_LOCAL_INSTALL_PACKAGE_REPOSITORIES") && data["USER_RELATIVE_LOCAL_INSTALL_PACKAGE_REPOSITORIES"].is_array()) {
+                for (const auto& pathStr : data["USER_RELATIVE_LOCAL_INSTALL_PACKAGE_REPOSITORIES"]) {
+                    if (pathStr.is_string()) {
+                        fs::path newPath = homePath / pathStr.get<std::string>();
+                        G_LOCAL_INSTALL_PACKAGE_REPOSITORIES.push_back(newPath);
+                        std::cout << "    -> [CONFIG] Добавлен путь к репозиторию .install пакетов: " << newPath.string() << std::endl;
+                    }
+                }
+            }
+        } catch (const json::parse_error& e) {
+            std::cerr << "  -> ⚠️ ВНИМАНИЕ: Ошибка парсинга файла wudgine.system.config.json: " << e.what() << std::endl;
+            // Продолжаем работу с путями по умолчанию
+        }
+    }
+    // --- КОНЕЦ НОВОЙ ЛОГИКИ ---
+}
+
 // --- Вставьте этот код в раздел 2. ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ ---
 
 
@@ -317,7 +420,7 @@ fs::path findPackageInLocalRepositories(const std::string& name, const std::stri
     Version bestMatchVersion("0.0.0"); // Начинаем с самой низкой версии
     bool matchFound = false;
 
-    for (const auto& repoPath : LOCAL_PACKAGE_REPOSITORIES) {
+    for (const auto& repoPath : G_LOCAL_PACKAGE_REPOSITORIES) {
         if (!fs::exists(repoPath) || !fs::is_directory(repoPath)) continue;
 
         for (const auto& entry : fs::recursive_directory_iterator(repoPath, fs::directory_options::skip_permission_denied)) {
@@ -640,14 +743,11 @@ void ensureSourcePackageSymlink(const PackageInfo& info) {
 }
 
 bool createSourcePackageSymlink(const PackageInfo& info) {
-    fs::path WUDGINE_SYSTEM_SHARED_ROOT = fs::path("/Users/novaeiz/Wudafk/GameDev/Wudgine/system_shared");
-    fs::path THIRD_PARTY_DEPS_SOURCES_DIR = fs::path(WUDGINE_SYSTEM_SHARED_ROOT / "ThirdPartyDependencySources");
-
     // Создаем имена с версией
     std::string sourcePackageName = info.name + "." + DEPENDENCY_INSTALL_FOLDER_NAME + "@" + info.version;
     std::string symlinkName = info.name + "." + DEPENDENCY_INSTALL_FOLDER_NAME + "@" + info.version;
 
-    fs::path sourcePackagePath = THIRD_PARTY_DEPS_SOURCES_DIR / sourcePackageName;
+    fs::path sourcePackagePath = G_USER_RELATIVE_ThirdPartyDependencySources_ROOT / sourcePackageName;
     fs::path symlinkPath = PROJECT_ROOT_DIR / DEPS_ROOT_DIR / symlinkName;
 
     // Проверяем, существует ли исходный пакет
@@ -679,11 +779,8 @@ bool createSourcePackageSymlink(const PackageInfo& info) {
 // ЗАМЕНИТЕ ВСЮ ФУНКЦИЮ runPackageScripts
 // ЗАМЕНИТЕ ВСЮ ФУНКЦИЮ runPackageScripts
 bool runPackageScripts(const PackageInfo& info, const fs::path& scriptSourceDir) {
-
-    fs::path WUDGINE_SYSTEM_SHARED_ROOT = fs::path("/Users/novaeiz/Wudafk/GameDev/Wudgine/system_shared");
-    fs::path THIRD_PARTY_DEPS_SOURCES_DIR = fs::path(WUDGINE_SYSTEM_SHARED_ROOT / "ThirdPartyDependencySources");
     std::string sourcePackageName = info.name + "." + DEPENDENCY_INSTALL_FOLDER_NAME + "@" + info.version;
-    fs::path FINAL_INSTALL_DIR = THIRD_PARTY_DEPS_SOURCES_DIR / sourcePackageName;
+    fs::path FINAL_INSTALL_DIR = G_USER_RELATIVE_ThirdPartyDependencySources_ROOT / sourcePackageName;
 
     // 1. Проверяем, не собран ли пакет уже в ОСНОВНОМ системном кэше.
     if (fs::exists(FINAL_INSTALL_DIR) && fs::exists(FINAL_INSTALL_DIR / ".wpn_success")) {
@@ -724,15 +821,7 @@ bool runPackageScripts(const PackageInfo& info, const fs::path& scriptSourceDir)
     // 3. Если нигде не нашли — запускаем сборку "с нуля".
     std::cout << "  -> [BUILD] Собранный пакет не найден. Запуск скриптов установки..." << std::endl;
 
-    try {
-        fs::create_directories(THIRD_PARTY_DEPS_SOURCES_DIR);
-    } catch (const fs::filesystem_error& e) {
-        std::cerr << "❌ ОШИБКА: Проблема с файловой системой при создании каталога "
-                  << THIRD_PARTY_DEPS_SOURCES_DIR.string() << ": " << e.what() << std::endl;
-        return false;
-    }
-
-    std::string envVars = "DEPENDENCY_INSTALL_FOLDER_NAME=" + DEPENDENCY_INSTALL_FOLDER_NAME + " WUDGINE_SYSTEM_SHARED_ROOT=" + WUDGINE_SYSTEM_SHARED_ROOT.string() + " PKG_VERSION=" + info.version + " THIRD_PARTY_DEPS_SOURCES_DIR=" + THIRD_PARTY_DEPS_SOURCES_DIR.string();
+    std::string envVars = "DEPENDENCY_INSTALL_FOLDER_NAME=" + DEPENDENCY_INSTALL_FOLDER_NAME + " PKG_VERSION=" + info.version + " THIRD_PARTY_DEPS_SOURCES_DIR=" + G_USER_RELATIVE_ThirdPartyDependencySources_ROOT.string();
     std::string installCmd = envVars + " bash \"" + installScript.string() + "\"";
     if (!executeCommand(installCmd)) {
         return false;
@@ -762,18 +851,14 @@ bool runPackageScripts(const PackageInfo& info, const fs::path& scriptSourceDir)
 bool installGitClone(const PackageInfo& info) {
     std::cout << "  -> Применяется стратегия GIT_CLONE." << std::endl;
 
-    fs::path WUDGINE_SYSTEM_SHARED_ROOT = fs::path("/Users/novaeiz/Wudafk/GameDev/Wudgine/system_shared");
-    fs::path DEPENDENCY_SOURCES_DIR = fs::path(WUDGINE_SYSTEM_SHARED_ROOT / "DependencySources");
-
     std::string versionedName = info.name + "@" + info.version;
-    fs::path installPath = DEPENDENCY_SOURCES_DIR / versionedName;
+    fs::path installPath = G_USER_RELATIVE_DependencySources_ROOT / versionedName;
 
     // --- НАЧАЛО ИЗМЕНЕНИЯ: Проверяем кэш ---
     if (fs::exists(installPath)) {
         std::cout << "  -> [CACHE] Найдены исходники в " << installPath.string() << ". Пропускаем git clone." << std::endl;
     } else {
         std::cout << "  -> [NETWORK] Исходники не найдены в кэше. Загрузка из сети..." << std::endl;
-        fs::create_directories(DEPENDENCY_SOURCES_DIR);
         std::string cmd = "git clone " + info.url + " " + installPath.string();
         if (!executeCommand(cmd)) {
             return false; // Если клонирование не удалось, выходим
@@ -811,11 +896,8 @@ bool installGitClone(const PackageInfo& info) {
 bool installCustomScript(PackageInfo& info) {
     std::cout << "  -> Применяется стратегия CUSTOM_SCRIPT. Поиск скриптов..." << std::endl;
 
-    fs::path WUDGINE_SYSTEM_SHARED_ROOT = fs::path("/Users/novaeiz/Wudafk/GameDev/Wudgine/system_shared");
-    fs::path DEPENDENCY_SOURCES_DIR = fs::path(WUDGINE_SYSTEM_SHARED_ROOT / "DependencySources");
-
     std::string versionedName = info.name + "@" + info.version;
-    fs::path scriptDir = DEPENDENCY_SOURCES_DIR / versionedName;
+    fs::path scriptDir = G_USER_RELATIVE_DependencySources_ROOT / versionedName;
 
     // --- НАЧАЛО КЛЮЧЕВОГО ИЗМЕНЕНИЯ ---
     // Проверяем не просто наличие папки, а наличие папки С МАРКЕРОМ УСПЕХА
@@ -834,7 +916,6 @@ bool installCustomScript(PackageInfo& info) {
         }
 
         std::cout << "  -> [NETWORK] Скрипты не найдены в кэше. Загрузка из сети..." << std::endl;
-        fs::create_directories(DEPENDENCY_SOURCES_DIR);
         std::string cloneCmd = "git clone --depth 1 " + info.url + " " + scriptDir.string();
         if (!executeCommand(cloneCmd)) {
             // Не удаляем папку, чтобы не качать заново при временной ошибке сети,
@@ -899,9 +980,7 @@ bool installLocal(PackageInfo& info) {
     // --- НАЧАЛО НОВОЙ ЛОГИКИ ---
 
     // 1. Определяем путь к системному кэшу для исходников
-    const fs::path WUDGINE_SYSTEM_SHARED_ROOT = "/Users/novaeiz/Wudafk/GameDev/Wudgine/system_shared";
-    const fs::path DEPENDENCY_SOURCES_DIR = WUDGINE_SYSTEM_SHARED_ROOT / "DependencySources";
-    fs::path cachePath = DEPENDENCY_SOURCES_DIR / versionedName;
+    fs::path cachePath = G_USER_RELATIVE_DependencySources_ROOT / versionedName;
 
     // 2. Проверяем, "закэширован" ли уже наш локальный пакет
     std::cout << "  -> [LOCAL SRC] Проверка системного кэша для локального пакета..." << std::endl;
@@ -1332,6 +1411,9 @@ void runInstallCommand(const std::string& packagesFilePath) {
 int main(int argc, char* argv[]) {
     PROJECT_ROOT_DIR = fs::current_path();
     try {
+        // <<< Вызываем инициализацию путей в самом начале >>>
+        initializeLocalRepositories();
+
          fs::create_directories(PROJECT_ROOT_DIR / LIBRARY_ROOT_DIR);
     } catch (const fs::filesystem_error& e) {
          std::cerr << "❌ ОШИБКА: Не удалось создать каталог " << LIBRARY_ROOT_DIR << ": " << e.what() << std::endl;

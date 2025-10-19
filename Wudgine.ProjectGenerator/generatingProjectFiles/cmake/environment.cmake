@@ -1,6 +1,19 @@
+set(DEPENDENCY_INSTALL_FOLDER_NAME "install")
 
-#set(WUDGINE_PACKAGES_INCLUDE_PATHS "")
-#set(WUDGINE_PACKAGES_LINK_LIBS "")
+set(WUDGINE_FOLDER_NAME ".wudgine")
 
-set(THIRD_PARTY_DEPS_SOURCES_DIR "/Users/novaeiz/Wudafk/GameDev/Wudgine/system_shared/ThirdPartyDependencySources")
+# Проверяем, является ли система Windows
+if(WIN32)
+    # Для Windows используем %USERPROFILE%
+    if(DEFINED ENV{USERPROFILE})
+        set(WUDGINE_ROOT "$ENV{USERPROFILE}/${WUDGINE_FOLDER_NAME}")
+    endif()
+    # Проверяем, является ли система Unix-подобной (macOS, Linux)
+elseif(UNIX)
+    # Для Unix-подобных систем используем $HOME
+    if(DEFINED ENV{HOME})
+        set(WUDGINE_ROOT "$ENV{HOME}/${WUDGINE_FOLDER_NAME}")
+    endif()
+endif()
 
+set(THIRD_PARTY_DEPS_SOURCES_DIR "${WUDGINE_ROOT}/shared_data/packages_install")

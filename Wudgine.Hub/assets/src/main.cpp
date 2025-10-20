@@ -252,7 +252,7 @@ void runNewProjectCommand(const fs::path& projectFolderPath, const std::string& 
 
     // 2. Шаг 1: Создание проекта с помощью wpg
     std::cout << "\n--- Step 1: Generating project structure with WPG ---" << std::endl;
-    std::string wpg_command = "\"" + wpg_executable.string() + "\" create \"" + projectName + "\" --path=\""+projectFolderPath.string()+"\"";
+    std::string wpg_command = "\"" + wpg_executable.string() + "\" create \"" + projectName + "\" --path \""+projectFolderPath.string()+"\"";
     if (!executeCommand(wpg_command)) {
         std::cerr << "❌ Project generation failed. Aborting." << std::endl;
         // wpg мог создать частичную директорию, стоит её удалить

@@ -222,6 +222,10 @@ bool runCreateCommand(const std::string &projectName, const fs::path& projectPat
         "set(ProjectName \"ProjectName\")",
         "set(ProjectName \""+projectName+"\")"
     );
+    replace_all(settingsCmakeContent,
+        "set(ProjectTarget \"ProjectName\")",
+        "set(ProjectTarget \""+projectName+"\")"
+    );
     settings_cmake_instance["content"] = settingsCmakeContent;
 
     if (!writeContentToFile(settings_cmake_instance)) {
@@ -261,8 +265,11 @@ int main(int argc, char* argv[]) {
         std::string projectName = argv[2];
         std::filesystem::path projectPath = fs::current_path();
 
+        std::cout << "1 [CHECK]: projectPath.string() = " << projectPath.string() << std::endl;
         if (auto projectPathArg = getCmdOption(args, "--path")) {
             projectPath = projectPathArg.value();
+        std::cout << "2 [CHECK]: projectPath.string() = " << projectPath.string() << std::endl;
+        std::cout << "3 [CHECK]: projectPathArg.value()  = " << projectPathArg.value() << std::endl;
         }
 
         if (auto projectTypeArg = getCmdOption(args, "--type")) {

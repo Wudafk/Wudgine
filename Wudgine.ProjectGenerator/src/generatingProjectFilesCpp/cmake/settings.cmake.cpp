@@ -8,6 +8,7 @@ const std::map<std::string, std::string> settings_cmake = {
     {
         "content", R"raw(
 set(ProjectName "ProjectName")
+set(ProjectTarget "ProjectName")
 )raw"
     }
 };

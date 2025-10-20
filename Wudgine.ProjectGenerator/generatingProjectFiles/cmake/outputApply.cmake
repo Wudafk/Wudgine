@@ -14,7 +14,7 @@ set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY_RELEASE "${LIB_OUTPUT_DIR}")
 set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY_RELWITHDEBINFO "${LIB_OUTPUT_DIR}")
 
 # --- Финальная настройка путей вывода для созданной цели ---
-set_target_properties(${Project_Name} PROPERTIES
+set_target_properties(${ProjectTarget} PROPERTIES
         LIBRARY_OUTPUT_DIRECTORY_DEBUG    "${LIB_OUTPUT_DIR}"
         LIBRARY_OUTPUT_DIRECTORY_RELEASE  "${LIB_OUTPUT_DIR}"
         LIBRARY_OUTPUT_DIRECTORY_RELWITHDEBINFO  "${LIB_OUTPUT_DIR}"

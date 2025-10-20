@@ -20,11 +20,7 @@ project("${ProjectName}" VERSION 1.0)
 include(platform.cmake)
 
 # --- Опции и переменные проекта ---
-option(BUILD_MACOS_BUNDLE "Build the target as a macOS .app bundle" OFF)
-set(CMAKE_INSTALL_PREFIX "${CMAKE_SOURCE_DIR}/build/${CMAKE_BUILD_TYPE}/${platformName}")
-message(STATUS "Install prefix: ${CMAKE_INSTALL_PREFIX}")
-message(STATUS "Install ProjectName: ${ProjectName}")
-message(STATUS "Install Project_Name: ${Project_Name}")
+#set(CMAKE_INSTALL_PREFIX "${CMAKE_SOURCE_DIR}/build/${CMAKE_BUILD_TYPE}/${platformName}")
 
 # --- Настройки компилятора ---
 set(CMAKE_CXX_STANDARD 23)
@@ -42,9 +38,9 @@ add_compile_options(-w)
 # --- Определение исполняемого файла (Target) ---
 file(GLOB_RECURSE PROJECT_SOURCES "${CMAKE_SOURCE_DIR}/assets/**/*.cpp")
 if(PROJECT_SOURCES)
-    add_executable(${Project_Name} ${PROJECT_SOURCES})
+    add_executable(${ProjectTarget} ${PROJECT_SOURCES})
 else()
-    add_executable(${Project_Name} "${CMAKE_SOURCE_DIR}/.library/.cmake/mainEmpty.cpp")
+    add_executable(${ProjectTarget} "${CMAKE_SOURCE_DIR}/.library/.cmake/mainEmpty.cpp")
 endif()
 
 # --- Настройка путей вывода ---
@@ -59,18 +55,16 @@ include(linkLibs.cmake)
 
 # --- Настройка путей и библиотек для цели ---
 target_include_directories(
-        ${Project_Name}
+        ${ProjectTarget}
         PUBLIC
         "${CMAKE_SOURCE_DIR}/assets"
 )
 
 target_link_libraries(
-        ${Project_Name}
+        ${ProjectTarget}
         PUBLIC
         WudgineProjectPackages
 )
-
-message(STATUS "qweqwe GENERATED_BUILD_SCRIPT: ${GENERATED_BUILD_SCRIPT}")
 
 # --- Wudgine Project Builder Integration ---
 if(DEFINED GENERATED_BUILD_SCRIPT AND EXISTS "${GENERATED_BUILD_SCRIPT}")

@@ -10,10 +10,11 @@ namespace {
 # Этот файл выполняется из основного CMakeLists.txt и предполагает,
 # что все необходимые переменные (ProjectName, CMAKE_INSTALL_PREFIX,
 # platformName и т.д.) уже установлены.
+option(BUILD_MACOS_BUNDLE "Build the target as a macOS .app bundle" ON)
 
 # --- Логика сборки бандла для macOS ---
 if (CMAKE_MACOSX_BUNDLE)
-    set(TargetName "${Project_Name}")
+    set(TargetName "${ProjectTarget}")
     message(STATUS "Configuring '${TargetName}' as a macOS bundle.")
 
     set_target_properties(${TargetName} PROPERTIES

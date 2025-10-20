@@ -1,1 +1,0 @@
-/usr/bin/c++  -arch arm64 -mmacosx-version-min=12.0 -Wl,-search_paths_first -Wl,-headerpad_max_install_names CMakeFiles/wpm.dir/src/main.cpp.o -o /Users/novaeiz/Wudafk/GameDev/Wudgine/Wudgine.SDK/wpm

@@ -1,9 +1,0 @@
-{
-	"InstallScripts" : 
-	[
-		"/Users/novaeiz/Wudafk/GameDev/Wudgine/Wudgine.PackageManager/build/cmake_install.cmake",
-		"/Users/novaeiz/Wudafk/GameDev/Wudgine/Wudgine.PackageManager/build/package_scripts/com.third_party.nlohmann_json/cmake_install.cmake",
-		"/Users/novaeiz/Wudafk/GameDev/Wudgine/Wudgine.PackageManager/build/package_scripts/com.third_party.nlohmann_json/nlohmann_json/cmake_install.cmake"
-	],
-	"Parallel" : false
-}

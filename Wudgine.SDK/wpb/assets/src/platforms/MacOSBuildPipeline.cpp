@@ -52,14 +52,19 @@ if (CMAKE_MACOSX_BUNDLE)
             COMMAND ${CMAKE_COMMAND}
             -DTARGET_NAME=${TargetName}
             -DPLIST_PATH="${INFO_PLIST_PATH}"
-            -P "${CMAKE_CURRENT_SOURCE_DIR}/.cmake2/generate_plist.cmake"
+            -P "${CMAKE_CURRENT_SOURCE_DIR}/../.build_temp/macos/generated_cmake_scripts/generate_plist.cmake"
 
             COMMAND ${CMAKE_COMMAND}
             -DEXEC_NAME=${TargetName}
             -DINSTALL_PATH=${CMAKE_INSTALL_PREFIX}
             -DCOPIED_LIB_PATH="${COPIED_LIB_PATH}"
             -DNEW_LIB_NAME="@rpath/${LIB_FILE_NAME}"
-            -P "${CMAKE_CURRENT_SOURCE_DIR}/.cmake2/run_fixup_bundle.cmake"
+            -P "${CMAKE_CURRENT_SOURCE_DIR}/../.build_temp/macos/generated_cmake_scripts/run_fixup_bundle.cmake"
+
+            COMMAND ${CMAKE_COMMAND} -E copy_directory # 3. Команда для копирования папки
+            "/Users/novaeiz/Wudafk/GameDev/Wudgine/resources"        # 4. ОТКУДА копировать (папка assets в корне проекта)
+            "${CMAKE_INSTALL_PREFIX}/${TargetName}.app/Contents/MacOS/resources"
+            #"$<TARGET_FILE_DIR:MySuperGame>/assets" # 5. КУДА копировать (в папку с .exe, в подпапку assets)
 
             COMMAND /usr/bin/codesign --force --deep --sign -
             "${CMAKE_INSTALL_PREFIX}/${TargetName}.app"
@@ -99,7 +104,7 @@ message(STATUS "Info.plist сгенерирован в: ${PLIST_PATH}")
 #
 # Переменные, переданные из CMakeLists:
 # EXEC_NAME: Имя исполняемого файла (например, Wudgine.Hub)
-# INSTALL_PATH: Путь к папке .build/macos
+# INSTALL_PATH: Путь к выхожной папке
 # COPIED_LIB_PATH: Абсолютный путь к скопированной собственной библиотеке (.app/Contents/Frameworks/libWudgine.Debug_default_SHARED.dylib)
 # NEW_LIB_NAME: Правильное имя ссылки для библиотеки (@rpath/libWudgine.Debug_default_SHARED.dylib)
 
@@ -197,7 +202,7 @@ message(STATUS "[BUNDLE BUILD] fixup_bundle завершен. Сторонние
 
 bool MacOSBuildPipeline::runProjectGeneration() {
     std::cout << "  [1/5] ⚙️  Запуск генератора проектов (macOS)..." << std::endl;
-    return executeCommand(getWpgCommand() + " create " + projectPath_.string(), "Генерация проекта");
+    return executeCommand(getWpgCommand() + " create " + m_nativeProjectPath.string(), "Генерация проекта");
 }
 
 // ПЕРЕОПРЕДЕЛЯЕМ ВИРТУАЛЬНЫЙ МЕТОД
@@ -217,10 +222,10 @@ bool MacOSBuildPipeline::generateTemporaryFiles(const fs::path& tempDir) {
 bool MacOSBuildPipeline::runCMakeAndCompile() {
     std::cout << "  [2/5] ⚔️  Компиляция проекта для платформы '" << platformName_ << "'..." << std::endl;
 
-    fs::path build_temp_dir = projectPath_ / ".library/.build_temp";
+    fs::path build_temp_dir = m_nativeProjectPath / ".library/.build_temp";
     fs::path temp_scripts_dir = build_temp_dir / platformName_ / "generated_cmake_scripts";
-    fs::path absolute_build_dir = projectPath_ / ".library/.build" / platformName_;
-    std::string outputDir = (projectPath_ / "build" / platformName_).string(); // Например, новая папка
+    fs::path absolute_build_dir = m_nativeProjectPath / ".library/.build" / platformName_;
+    std::string outputDir = (m_nativeProjectPath / "build" / platformName_).string(); // Например, новая папка
     std::string buildDirStr = absolute_build_dir.string();
 
     fs::path generated_build_script = temp_scripts_dir / "macos_bundle.cmake";
@@ -250,7 +255,7 @@ bool MacOSBuildPipeline::runCMakeAndCompile() {
         return false;
     }
 
-    std::string projectPathStr = projectPath_.string();
+    std::string projectPathStr = m_nativeProjectPath.string();
 
     // 1. Конфигурация CMake
     std::cout << "      ⚙️  Использование генератора Ninja (вместо Xcode)..." << std::endl;

@@ -661,6 +661,8 @@ void generateCMakeFile(const std::vector<std::string>& sortedPackages, const Dep
                 std::string cmakePath = (fs::path(LIBRARY_CMAKE_DEPS_FOLDER_NAME) / versionedName).generic_string();
                 outfile << "add_subdirectory(" << cmakePath << ")" << std::endl;
             }
+             std::cout << "  -> ℹ️ 2 Добавление пакета '" << packageName << "' в CMake." << std::endl;
+
         } else {
             // Эта ветка может сработать, если симлинк был удален после разрешения зависимостей, но до генерации
             std::cout << "  -> ⚠️ ВНИМАНИЕ: Каталог для основного пакета '" << packageName << "' не найден. Пропускается в CMake." << std::endl;
@@ -1038,13 +1040,14 @@ std::string toLower(const std::string& str) {
 //
 // --- 4. ПАРСИНГ МАНИФЕСТА И ДИСПЕТЧЕР ---
 
-Dependencies readPackagesFile(const fs::path& path, const fs::path& basePath) {
-    std::ifstream file(path);
+Dependencies readPackagesFile(const fs::path& projectPath) {
+    const fs::path& packagesFilePath = projectPath / "packages.json";
+    std::ifstream file(packagesFilePath);
     if (!file.is_open()) {
-        throw std::runtime_error("Не удалось открыть файл: " + path.string());
+        throw std::runtime_error("Не удалось открыть файл: " + projectPath.string());
     }
     if (file.peek() == std::ifstream::traits_type::eof()) {
-        std::cout << "  -> ⚠️ ВНИМАНИЕ: Файл " << path.string() << " пуст. Зависимости не найдены." << std::endl;
+        std::cout << "  -> ⚠️ ВНИМАНИЕ: Файл " << projectPath.string() << " пуст. Зависимости не найдены." << std::endl;
         return {};
     }
     try {
@@ -1059,7 +1062,7 @@ Dependencies readPackagesFile(const fs::path& path, const fs::path& basePath) {
                 if (valueStr.rfind("file:", 0) == 0) {
                     info.strategy = InstallStrategy::LOCAL_PATH;
                     fs::path relativePath = valueStr.substr(5);
-                    info.url = fs::canonical(basePath / relativePath).string();
+                    info.url = fs::canonical(projectPath / relativePath).string();
                     // Для локальных пакетов версия берется из package.json самого пакета
                     info.version = "auto";
                 } else if (valueStr.rfind("http", 0) == 0 || valueStr.rfind("git", 0) == 0) {
@@ -1078,7 +1081,7 @@ Dependencies readPackagesFile(const fs::path& path, const fs::path& basePath) {
         }
         return deps;
     } catch (const json::parse_error& e) {
-        throw std::runtime_error("Ошибка парсинга JSON в " + path.string() + ": " + std::string(e.what()));
+        throw std::runtime_error("Ошибка парсинга JSON в " + projectPath.string() + ": " + std::string(e.what()));
     }
 }
 
@@ -1188,14 +1191,14 @@ void cleanupTempScripts() {
 
 
 // ЗАМЕНИТЕ ВСЮ ФУНКЦИЮ runInstallCommand
-void runInstallCommand(const std::string& packagesFilePath) {
+void runInstallCommand() {
     std::cout << "=== Запуск команды 'install' ===" << std::endl;
     std::cout << "Корневой каталог проекта: " << PROJECT_ROOT_DIR.string() << std::endl;
 
     bool sudoTimerStarted = false; // Флаг для отслеживания, запущен ли таймер
 
     try {
-        Dependencies dependencies = readPackagesFile(packagesFilePath, PROJECT_ROOT_DIR);
+        Dependencies dependencies = readPackagesFile(PROJECT_ROOT_DIR);
 
 // --- НАЧАЛО НОВОЙ ЛОГИКИ: ПРЕДВАРИТЕЛЬНАЯ ПРОВЕРКА ---
         {
@@ -1435,9 +1438,8 @@ int main(int argc, char* argv[]) {
                     [](unsigned char c){ return std::tolower(c); });
 
     if (command == "install") {
-        std::string packagesPath = "packages.json";
         if (argc > 2) PROJECT_ROOT_DIR = argv[2];
-        runInstallCommand(packagesPath);
+        runInstallCommand();
     } else {
         std::cerr << "❌ Ошибка: Неизвестная команда '" << command << "'.\n";
         return 1;

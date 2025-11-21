@@ -38,28 +38,6 @@ namespace ECS {
 
         std::shared_ptr<Wu::DI::DIContainer> getContainer();
 
-//        template<typename TSystem>
-//        void RegisterSystem() {
-////            _systemManager.RegisterSystem<TSystem>();
-//        }
-//
-//        template<typename T>
-//        void RegisterDependency() {
-//            _container.registerSingleton<T>();
-//        }
-//
-//        template<typename T>
-//        void RegisterDependency(T instance) {
-//            _container.registerSingleton<T>(instance);
-//        }
-
-//        template<typename System, typename... Args>
-//        std::shared_ptr<System> addReactiveSystem(Args &&... args) {
-//            return _reactiveSystemManager.addSystem<System>(_registry, std::forward<Args>(args)...);
-//        }
-
         SystemState createSystemState();
-    private:
     };
-
 }

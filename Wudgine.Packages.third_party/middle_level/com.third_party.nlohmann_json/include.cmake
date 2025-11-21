@@ -3,6 +3,8 @@ set(NLOHMANN_JSON_INCLUDE_DIR "${NLOHMANN_JSON_INSTALL_PATH}/include") # Пут�
 
 if(NOT IS_DIRECTORY "${NLOHMANN_JSON_INSTALL_PATH}")
     message(FATAL_ERROR "Nlohmann-json source directory not found at ${NLOHMANN_JSON_INSTALL_PATH}.")
+else()
+    message(FATAL_ERROR "2 Nlohmann-json source directory not found at ${NLOHMANN_JSON_INSTALL_PATH}.")
 endif()
 
 if (NOT TARGET tp::nlohmann_json)

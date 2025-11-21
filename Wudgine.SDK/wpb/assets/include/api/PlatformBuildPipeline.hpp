@@ -108,12 +108,12 @@ std::string getWpmCommand();
 class PlatformBuildPipeline {
 public:
     PlatformBuildPipeline(const fs::path& projectPath, const std::string& platformName)
-        : projectPath_(projectPath), platformName_(platformName) {}
+        : projectPath_(projectPath), m_nativeProjectPath(projectPath / "native"), platformName_(platformName) {}
 
     virtual ~PlatformBuildPipeline() = default;
 
     virtual bool runProjectInstallDependencies() {
-        return executeCommand(getWpmCommand() + " install " + projectPath_.string(), "Установка зависимостей.");
+        return executeCommand(getWpmCommand() + " install " + m_nativeProjectPath.string(), "Установка зависимостей.");
     }
 
     /**
@@ -153,6 +153,7 @@ protected:
 
 protected:
     const fs::path projectPath_;
+    const fs::path m_nativeProjectPath;
     const std::string platformName_;
 
     /**

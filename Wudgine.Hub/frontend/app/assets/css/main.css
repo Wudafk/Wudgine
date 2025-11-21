@@ -1,0 +1,29 @@
+@import "tailwindcss";
+@import "@nuxt/ui-pro";
+
+.unit-bar {
+    width: 100px;
+    height: 100px;
+    background: cornflowerblue;
+    position: absolute;
+}
+
+body {
+    background: transparent;
+}
+
+:root {
+    /* Глобальный коэффициент масштабирования для стандартных экранов (Windows, Linux, и т.д. с DPR=1) */
+    --dpr-factor: 1;
+}
+
+/*!* Переопределение для HiDPI/Retina экранов (Mac, некоторые мобильные, DPR=2 и выше) *!*/
+/*@media screen and (min-resolution: 2dppx),*/
+/*screen and (-webkit-min-device-pixel-ratio: 2) {*/
+
+/*    !* Устанавливаем коэффициент 0.5.*/
+/*       Формула: (Нужная толщина) * var(--dpr-factor) = (Толщина в CSS px)*/
+/*       Пример: 7px * 0.5 = 3.5px *!*/
+/*    --dpr-factor: 0.5;*/
+/*}*/
+

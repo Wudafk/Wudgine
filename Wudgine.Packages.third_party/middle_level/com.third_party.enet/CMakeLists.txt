@@ -8,7 +8,7 @@ set(DEPENDENCY_INSTALL_FOLDER_NAME "install")
 
 # Define the path to the ENet source code, downloaded by the script.
 # Assumes THIRD_PARTY_DEPS_SOURCES_DIR is set in your main CMakeLists.txt
-set(ENET_SOURCE_DIR "${THIRD_PARTY_DEPS_SOURCES_DIR}/com.third_party.enet.${DEPENDENCY_INSTALL_FOLDER_NAME}@1.3.18")
+set(ENET_SOURCE_DIR "${CMAKE_SOURCE_DIR}/.library/.cmake/deps/com.third_party.enet.${DEPENDENCY_INSTALL_FOLDER_NAME}@1.3.18")
 
 # Check if the source directory exists.
 if(EXISTS "${ENET_SOURCE_DIR}/CMakeLists.txt")

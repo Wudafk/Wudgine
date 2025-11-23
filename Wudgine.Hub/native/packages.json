@@ -1,7 +1,10 @@
 
 {
   "dependencies": {
-    "com.third_party.nlohmann_json": "auto",
-    "com.wudgine.debug": "1.0.0"
+    "com.wudgine.debug": "1.0.0",
+    "com.wudgine.runtime": "1.0.0",
+    "com.wudgine.render": "1.0.0",
+    "com.wudgine.graphics": "1.0.0",
+    "com.wudgine.hull": "1.0.0"
   }
 }

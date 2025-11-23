@@ -16,6 +16,6 @@ private:
     bool createDistributionPackage() override;
 
 protected:
-    bool generateTemporaryFiles(const fs::path& tempDir) override;
+    bool generateTemporaryFiles(const fs::path& projectPath, const fs::path& tempDir) override;
 
 };

@@ -2,8 +2,9 @@
 #include "include/platforms/MacOSBuildPipeline.hpp"
 
 namespace {
-    // КОНСТАНТЫ С КОДОМ ВАШИХ СКРИПТОВ
-    const std::string macos_bundle_script = R"cmake(
+
+    // КОНСТАНТЫ С КОДОМ РЕАЛЬНЫХ СКРИПТОВ. В будущем надо читать их автоматически
+    const std::string macos_bundle_script_template = R"cmake(
 # ===================================================================
 # build_logic.cmake (Файл с логикой сборки)
 # ===================================================================
@@ -63,8 +64,12 @@ if (CMAKE_MACOSX_BUNDLE)
 
             COMMAND ${CMAKE_COMMAND} -E copy_directory # 3. Команда для копирования папки
             "/Users/novaeiz/Wudafk/GameDev/Wudgine/resources"        # 4. ОТКУДА копировать (папка assets в корне проекта)
-            "${CMAKE_INSTALL_PREFIX}/${TargetName}.app/Contents/MacOS/resources"
+            "${CMAKE_INSTALL_PREFIX}/${TargetName}.app/Contents/resources"
             #"$<TARGET_FILE_DIR:MySuperGame>/assets" # 5. КУДА копировать (в папку с .exe, в подпапку assets)
+
+            COMMAND ${CMAKE_COMMAND} -E copy_directory # 3. Команда для копирования папки
+            "$${PROJECT_ROOT_PATH}/frontend/.output/public"        # 4. ОТКУДА копировать (папка assets в корне проекта)
+            "${CMAKE_INSTALL_PREFIX}/${TargetName}.app/Contents/resources/frontend/public"
 
             COMMAND /usr/bin/codesign --force --deep --sign -
             "${CMAKE_INSTALL_PREFIX}/${TargetName}.app"
@@ -155,6 +160,29 @@ if(EXEC_RESULT)
     message(STATUS "Error: ${EXEC_ERROR}")
 endif()
 
+# (Шаги 1 и 1.5, которые вы уже используете для исправления ID вашей основной библиотеки)
+
+# ---------------------------------------------------------------
+# ШАГ 1.7: АВТОМАТИЧЕСКАЯ ПОДПИСЬ ВСЕХ СОБСТВЕННЫХ DYLIB ВНУТРИ FRAMEWORKS
+# ---------------------------------------------------------------
+set(APP_BUNDLE_FRAMEWORKS "${INSTALL_PATH}/${EXEC_NAME}.app/Contents/Frameworks")
+
+message(STATUS "[CODESIGN] Начинаем автоматическую подпись библиотек в ${APP_BUNDLE_FRAMEWORKS}...")
+
+# 1. Находим все dylib файлы в папке Frameworks
+file(GLOB DYLIB_FILES "${APP_BUNDLE_FRAMEWORKS}/*.dylib")
+
+# 2. Перебираем и подписываем каждый файл AdHoc подписью.
+foreach(DYLIB_FILE ${DYLIB_FILES})
+    message(STATUS "[CODESIGN] Подписываем: ${DYLIB_FILE}")
+    execute_process(
+        COMMAND /usr/bin/codesign --force --sign - "${DYLIB_FILE}"
+        RESULT_VARIABLE EXEC_RESULT
+    )
+    if(EXEC_RESULT)
+        message(FATAL_ERROR "[FATAL] codesign failed for ${DYLIB_FILE}. Code: ${EXEC_RESULT}")
+    endif()
+endforeach()
 
 # ---------------------------------------------------------------
 # ШАГ 2: ИСПОЛЬЗОВАНИЕ BundleUtilities/fixup_bundle
@@ -167,7 +195,7 @@ include(BundleUtilities)
 set(SEARCH_DIRS
     /opt/homebrew/lib
     /usr/local/lib
-        /Users/novaeiz/Wudafk/GameDev/Wudgine/Wudgine.Hub/.library/.build/.build_cmake/Debug/.library/.cmake/deps/com.wudgine.debug/Debug/libWudgine.Debug.dylib
+        # /Users/novaeiz/Wudafk/GameDev/Wudgine/Wudgine.Hub/.library/.build/.build_cmake/Debug/.library/.cmake/deps/com.wudgine.debug/Debug/libWudgine.Debug.dylib
     # Добавьте сюда путь к корневой папке вашего Vulkan/Ultralight SDK, если они не находятся в стандартных местах
 )
 
@@ -186,6 +214,7 @@ fixup_bundle(
 
 message(STATUS "[BUNDLE BUILD] fixup_bundle завершен. Сторонние библиотеки скопированы.")
 
+
 )cmake";
 
     // Вспомогательная функция для записи файла
@@ -200,18 +229,44 @@ message(STATUS "[BUNDLE BUILD] fixup_bundle завершен. Сторонние
     }
 } // конец анонимного пространства имен
 
+// 🚀 Функция, которая принимает путь к проекту и возвращает готовый CMake-скрипт
+std::string generate_macos_bundle_script(const std::string& project_path) {
+    // 1. Копируем шаблон
+    std::string macos_bundle_script = macos_bundle_script_template;
+
+    // 2. Placeholder, который нужно заменить
+    const std::string placeholder = "$${PROJECT_ROOT_PATH}";
+
+    // 3. Замена placeholder на актуальный путь
+    size_t pos = macos_bundle_script.find(placeholder);
+
+    // Используем цикл для замены всех вхождений placeholder
+    while (pos != std::string::npos) {
+        // Заменяем placeholder (длиной placeholder.length()) на фактический project_path
+        macos_bundle_script.replace(pos, placeholder.length(), project_path);
+
+        // Продолжаем поиск после последнего места замены, чтобы избежать бесконечного цикла
+        // и убедиться, что мы находим следующее вхождение, если project_path содержит placeholder
+        pos = macos_bundle_script.find(placeholder, pos + project_path.length());
+    }
+
+    // 4. Возвращаем модифицированную строку
+    return macos_bundle_script;
+}
+
 bool MacOSBuildPipeline::runProjectGeneration() {
     std::cout << "  [1/5] ⚙️  Запуск генератора проектов (macOS)..." << std::endl;
     return executeCommand(getWpgCommand() + " create " + m_nativeProjectPath.string(), "Генерация проекта");
 }
 
 // ПЕРЕОПРЕДЕЛЯЕМ ВИРТУАЛЬНЫЙ МЕТОД
-bool MacOSBuildPipeline::generateTemporaryFiles(const fs::path& tempDir) {
+bool MacOSBuildPipeline::generateTemporaryFiles(const fs::path& projectPath, const fs::path& tempDir) {
     std::cout << "      📝 Генерация временных CMake-скриптов для macOS..." << std::endl;
 
-    if (!writeFile(tempDir / "macos_bundle.cmake", macos_bundle_script) ||
+    if (!writeFile(tempDir / "macos_bundle.cmake", generate_macos_bundle_script(projectPath)) ||
         !writeFile(tempDir / "generate_plist.cmake", generate_plist_script) ||
-        !writeFile(tempDir / "run_fixup_bundle.cmake", run_fixup_bundle_script)) {
+        !writeFile(tempDir / "run_fixup_bundle.cmake", "")) {
+        // !writeFile(tempDir / "run_fixup_bundle.cmake", run_fixup_bundle_script)) {
         return false;
         }
 
@@ -235,7 +290,7 @@ bool MacOSBuildPipeline::runCMakeAndCompile() {
     if (!fs::create_directories(temp_scripts_dir)) {} // Игнорируем ошибку, если уже существует
 
     // 1. ВЫЗЫВАЕМ УНИВЕРСАЛЬНЫЙ МЕТОД
-    if (!generateTemporaryFiles(temp_scripts_dir)) {
+    if (!generateTemporaryFiles(projectPath_, temp_scripts_dir)) {
         std::cerr << "      ❌ ОШИБКА: Не удалось сгенерировать временные скрипты CMake." << std::endl;
         return false;
     }

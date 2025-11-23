@@ -7,7 +7,7 @@ bool WindowsBuildPipeline::runProjectGeneration() {
 }
 
 // ПЕРЕОПРЕДЕЛЯЕМ ВИРТУАЛЬНЫЙ МЕТОД
-bool WindowsBuildPipeline::generateTemporaryFiles(const fs::path& tempDir) {
+bool WindowsBuildPipeline::generateTemporaryFiles(const fs::path& projectPath, const fs::path& tempDir) {
     std::cout << "      📝 Генерация временного toolchain-файла для Windows..." << std::endl;
     fs::path toolchainFilePath = tempDir / "toolchain-windows-x64.cmake";
     std::ofstream ofs(toolchainFilePath);
@@ -55,7 +55,7 @@ bool WindowsBuildPipeline::runCMakeAndCompile() {
     if (!fs::create_directories(temp_scripts_dir)) {} // Игнорируем ошибку, если уже существует
 
     // 1. ВЫЗЫВАЕМ УНИВЕРСАЛЬНЫЙ МЕТОД
-    if (!generateTemporaryFiles(temp_scripts_dir)) {
+    if (!generateTemporaryFiles(projectPath_, temp_scripts_dir)) {
         return false;
     }
 

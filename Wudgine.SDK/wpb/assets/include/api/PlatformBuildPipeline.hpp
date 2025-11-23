@@ -163,7 +163,7 @@ protected:
          * @param tempDir Директория, в которую следует поместить файлы.
          * @return true в случае успеха, иначе false.
          */
-    virtual bool generateTemporaryFiles(const fs::path& tempDir);
+    virtual bool generateTemporaryFiles(const fs::path& projectPath, const fs::path& tempDir);
 
 public:
     // Вспомогательный метод для выполнения команд (можно сделать общим)

@@ -1,107 +1,131 @@
-// src/main.cpp
-#include "include/Commands.hpp"
-#include "include/argsHelper.hpp"
-#include "include/HubManager.hpp" // Нужен для доступа к HUB_ROOT_DIR
 #include <iostream>
-#include <vector>
-#include <string>
-#include <filesystem>
+#include "include/systems/CameraSystem.hpp"
+#include "include/systems/SpinSystem.hpp"
+#include "include/systems/CircularMotionSystem.hpp"
 
-namespace fs = std::filesystem;
+#include "Debug/Debug.hpp"
+#include "Wudgine.Runtime/WudgineRuntime.hpp"
+#include "Wudgine.Hull/WudgineHull.hpp"
 
-// Вспомогательные функции, относящиеся к CLI
-std::string toLower(std::string str) {
-    std::transform(str.begin(), str.end(), str.begin(),
-                   [](unsigned char c){ return std::tolower(c); });
-    return str;
-}
+int main(int argc, char *argv[]) {
+    std::cout << "Hello World 2!" << std::endl;
+    return Wudgine::Hull::WudgineHull::Run([]() {
+        DEBUG::Info("0 hah this my log");
+        auto diContainer = WudgineRuntime::GetDIContainer();
+        DEBUG::Info("1 hah this my log");
 
-/**
- * @brief Выводит справку по использованию программы Wudgine Hub CLI.
- */
-void printHelp() {
-    std::cout << "--- Wudgine Hub CLI ---\n";
-    std::cout << "Инструмент для управления версиями движка, проектами и их сборками.\n\n";
+        auto meshManager = _w(diContainer->get<iMeshManager>());
+        DEBUG::Info("2 hah this my log");
 
-    std::cout << "Использование:\n";
-    std::cout << "  whub <команда> [аргументы] [опции]\n\n";
-    std::cout << "  whub help\n\n";
+        auto materialManager = _w(diContainer->get<iMaterialManager>());
+        DEBUG::Info("3 hah this my log");
 
-    std::cout << "Доступные команды:\n";
-    std::cout << "  editors (list-editors)   Список установленных версий движка.\n";
-    std::cout << "  projects (list-projects) Список зарегистрированных проектов.\n";
-    std::cout << "  install <версия>         Установить указанную версию движка.\n";
-    std::cout << "                           Пример: whub install 1.0.0-beta\n";
-    std::cout << "  new (create) <имя>       Создать новый проект.\n";
-    std::cout << "                           Опции: --path=<путь> (по умолчанию: текущий каталог)\n";
-    std::cout << "                           Пример: whub new MyGame --path=~/Projects\n";
-    std::cout << "  build                    Собрать проект.\n";
-    std::cout << "                           (На данный момент не реализовано в main, но должно быть добавлено)\n";
-    std::cout << "                           Опции: --project=<путь> (обязательно), --platform=<платформа1,...> (обязательно)\n";
-    std::cout << "                           Пример: whub build --project=./MyGame --platform=windows,linux\n";
-    std::cout << "  help                     Вывести эту справку.\n\n";
+        auto assetRegistryPtr = diContainer->get<AssetRegistry>();
+        DEBUG::Info("4 hah this my log");
 
-    std::cout << "Для получения справки по конкретной команде (если она будет реализована):\n";
-    std::cout << "  whub help <команда>\n";
-}
+        auto &assetRegistry = *assetRegistryPtr;
+        DEBUG::Info("4-1 hah this my log");
 
-int main(int argc, char* argv[]) {
-    try {
-        // Инициализация. Используем публичный доступ к путям через HubManager, если нужно
-        // Или передаем пути в конструктор HubManager'а.
-        // Для простоты оставим как есть, но в идеале HubManager должен сам себя инициализировать.
-        fs::create_directories(fs::path(getenv("HOME")) / ".wudgine/hub");
-        fs::create_directories(fs::path(getenv("HOME")) / ".wudgine/hub" / "editors");
-    } catch (const fs::filesystem_error& e) {
-        std::cerr << "❌ FATAL: Could not create required directories: " << e.what() << std::endl;
-        return 1;
-    }
+        auto appWorld = WudgineRuntime::GetAppWorld();
+        DEBUG::Info("4-2 hah this my log");
 
-    if (argc < 2) {
-        printHelp();
-        return 0;
-    }
+        auto &systemManager = *appWorld->getSystemManager();
+        DEBUG::Info("5 hah this my log");
 
-    const std::vector<std::string> args(argv, argv + argc);
-    std::string command = toLower(args[1]);
+        auto cubeMaterial = _w(
+            (assetRegistry.GetOrLoad<Wudgine::Asset::Material::MaterialAsset>(
+                    "/Users/novaeiz/MyFolder/OLD/GameDev/Godot4Games/WudgineHull/modules/Wudgine/demo/materials/base.mat"
+                )
+            ));
+        auto cubeMesh = assetRegistry.GetOrLoad<Wudgine::Asset::Mesh::MeshAsset>(
+            "/Users/novaeiz/MyFolder/OLD/GameDev/Godot4Games/WudgineHull/modules/Wudgine/demo/meshes/Cube/Cube.gltf");
 
-    if (command == "editors" || command == "list-editors") {
-        Commands::runListEditorsCommand();
-    } else if (command == "projects" || command == "list-projects") {
-        Commands::runListProjectsCommand();
-    } else if (command == "install") {
-        if (args.size() < 3) {
-            std::cerr << "❌ Error: The 'install' command requires a version string." << std::endl;
-            return 1;
-        }
-        Commands::runInstallCommand(args[2]);
-    } else if (command == "new" || command == "create") {
-        if (args.size() < 3) {
-            std::cerr << "❌ Error: The 'new' command requires a project name." << std::endl;
-            return 1;
-        }
-        auto projectFolderPath = fs::current_path();
-        if (auto projectFolderPathArg = getCmdOption(args, "--path")) {
-            projectFolderPath = projectFolderPathArg.value();
-        }
-        Commands::runNewProjectCommand(projectFolderPath, args[2]);
-    } else if (command == "build") {
-        if (!getCmdOption(args, "--project") || !getCmdOption(args, "--platform")) {
-            std::cerr << "❌ Error: The 'build' command requires both --project and --platform options." << std::endl;
-            // В идеале, здесь нужно вызвать Commands::runBuildHelp();
-            return 1;
-        }
-        auto projectPath = getCmdOption(args, "--project").value();
-        auto platformsStr = getCmdOption(args, "--platform").value();
-        // Commands::runBuildCommand(projectPath, platformsStr); // Вызов вашей функции сборки
-        std::cout << "✅ Building project: " << projectPath << " for platforms: " << platformsStr << std::endl;
-    } else if (command == "help") {
-        printHelp();
-    } else {
-        std::cerr << "❌ Error: Unknown command '" << args[1] << "'.\n";
-        printHelp();
-        return 1;
-    }
+        DEBUG::Info("6 hah this my log");
 
-    return 0;
+        // TODO: подготовку материалов и мешей надо вынести, здесь быть не должно
+        materialManager->PrepareMaterial(cubeMaterial);
+        DEBUG::Info("7 hah this my log");
+
+        meshManager->PrepareMesh(cubeMesh);
+        DEBUG::Info("8 hah this my log");
+
+        // ===
+
+        auto &entityManager = *appWorld->getEntityManager();
+
+        auto cubeEntity = entityManager.createEntity();
+        entityManager.addComponent<Gameplay::MeshRenderer>(cubeEntity, cubeMesh->getId(), cubeMaterial->getId());
+        entityManager.addComponent<Gameplay::Position>(cubeEntity, -2, 0, 0);
+        entityManager.addComponent<Gameplay::Rotation>(cubeEntity, 0, 0, 0, 1);
+        entityManager.addComponent<Gameplay::CircularMotion>(cubeEntity, 0, 0, 0, false, 9, 3, 0, 0, 1);
+        entityManager.addComponent<Gameplay::CircularMotionProcessComponent>(cubeEntity);
+        entityManager.addComponent<Gameplay::AngularVelocity>(cubeEntity, -2, 2, 2);
+        entityManager.addComponent<Gameplay::ScreenPosition>(cubeEntity, 0, 0);
+
+        auto cubeEntity2 = entityManager.createEntity();
+        entityManager.addComponent<Gameplay::MeshRenderer>(cubeEntity2, cubeMesh->getId(), cubeMaterial->getId());
+        entityManager.addComponent<Gameplay::Position>(cubeEntity2, 2, 0, 0);
+        entityManager.addComponent<Gameplay::Rotation>(cubeEntity2, 0, 0, 0, 1);
+        entityManager.addComponent<Gameplay::CircularMotion>(cubeEntity2, 0, 0, 0, false, 9, 3, 1, 0, 0);
+        entityManager.addComponent<Gameplay::CircularMotionProcessComponent>(cubeEntity2);
+        entityManager.addComponent<Gameplay::AngularVelocity>(cubeEntity2, 2, 2, 2);
+        entityManager.addComponent<Gameplay::ScreenPosition>(cubeEntity2, 0, 0);
+
+        auto cubeEntity3 = entityManager.createEntity();
+        entityManager.addComponent<Gameplay::MeshRenderer>(cubeEntity3, cubeMesh->getId(), cubeMaterial->getId());
+        entityManager.addComponent<Gameplay::Position>(cubeEntity3, 2, 0, 0);
+        entityManager.addComponent<Gameplay::Rotation>(cubeEntity3, 0, 0, 0, 1);
+        entityManager.addComponent<Gameplay::CircularMotion>(cubeEntity3, 0, 0, 0, false, 9, 3, 0, 1, 0);
+        entityManager.addComponent<Gameplay::CircularMotionProcessComponent>(cubeEntity3);
+        entityManager.addComponent<Gameplay::AngularVelocity>(cubeEntity3, 2, 2, 2);
+        entityManager.addComponent<Gameplay::ScreenPosition>(cubeEntity3, 0, 0);
+
+        //===
+
+        auto cubeEntity_1 = entityManager.createEntity();
+        entityManager.addComponent<Gameplay::MeshRenderer>(cubeEntity_1, cubeMesh->getId(), cubeMaterial->getId());
+        entityManager.addComponent<Gameplay::Position>(cubeEntity_1, 10, 0, 10);
+        entityManager.addComponent<Gameplay::Rotation>(cubeEntity_1, 0, 0, 0, 1);
+
+        auto cubeEntity_2 = entityManager.createEntity();
+        entityManager.addComponent<Gameplay::MeshRenderer>(cubeEntity_2, cubeMesh->getId(), cubeMaterial->getId());
+        entityManager.addComponent<Gameplay::Position>(cubeEntity_2, -10, 0, 10);
+        entityManager.addComponent<Gameplay::Rotation>(cubeEntity_2, 0, 0, 0, 1);
+
+        auto cubeEntity_3 = entityManager.createEntity();
+        entityManager.addComponent<Gameplay::MeshRenderer>(cubeEntity_3, cubeMesh->getId(), cubeMaterial->getId());
+        entityManager.addComponent<Gameplay::Position>(cubeEntity_3, -10, 0, -10);
+        entityManager.addComponent<Gameplay::Rotation>(cubeEntity_3, 0, 0, 0, 1);
+
+        auto cubeEntity_4 = entityManager.createEntity();
+        entityManager.addComponent<Gameplay::MeshRenderer>(cubeEntity_4, cubeMesh->getId(), cubeMaterial->getId());
+        entityManager.addComponent<Gameplay::Position>(cubeEntity_4, 10, 0, -10);
+        entityManager.addComponent<Gameplay::Rotation>(cubeEntity_4, 0, 0, 0, 1);
+        //===
+
+        //=== camera ===
+        auto cameraEntity = entityManager.createEntity();
+
+        Camera camera = entityManager.addComponent<ECS::Camera>(cameraEntity, 45, 0.1f, 100.0f);
+        entityManager.addComponent<ECS::WorldCamera>(cameraEntity);
+        auto cameraPosition = entityManager.addComponent<Gameplay::Position>(cameraEntity, 0, 5, 30);
+        entityManager.addComponent<Gameplay::Rotation>(cameraEntity, 0, 0, 0, 1);
+        auto &cameraCircularMotion = entityManager.addComponent<Gameplay::CircularMotion>(cameraEntity, 0, 5, 0, true);
+        cameraCircularMotion.center = Math::vec3(0, 5, 0);
+        cameraCircularMotion.axis = Math::vec3(0, 1, 0);
+        cameraCircularMotion.radius = 25;
+        cameraCircularMotion.speed = 0.25;
+        auto &circularMotionProcessComponent = entityManager.addComponent<Gameplay::CircularMotionProcessComponent>(
+            cameraEntity);
+        //===
+
+        //===
+
+        systemManager.RegisterSystem<Wudgine::Graphics::CameraSystem>();
+        systemManager.RegisterSystem<Wudgine::Graphics::SpinSystem>();
+        systemManager.RegisterSystem<Wudgine::Graphics::CircularMotionSystem>();
+        systemManager.SetupGroups();
+        //===
+        DEBUG::Log(appWorld->getSystemManager()->getRootGroup()->HierarchyToString());
+    });
 }

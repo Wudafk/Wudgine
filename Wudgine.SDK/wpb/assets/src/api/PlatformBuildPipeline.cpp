@@ -3,7 +3,7 @@
 
 namespace fs = std::filesystem;
 
-bool PlatformBuildPipeline::generateTemporaryFiles(const fs::path& tempDir) {
+bool PlatformBuildPipeline::generateTemporaryFiles(const fs::path& projectPath, const fs::path& tempDir) {
     // Базовая реализация ничего не делает, так как не все платформы
     // требуют генерации временных файлов.
     return true;

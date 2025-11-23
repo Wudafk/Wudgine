@@ -225,7 +225,7 @@ bool WebBuildPipeline::runProjectGeneration() {
 }
 
 // ПЕРЕОПРЕДЕЛЯЕМ ВИРТУАЛЬНЫЙ МЕТОД
-bool WebBuildPipeline::generateTemporaryFiles(const fs::path& tempDir) {
+bool WebBuildPipeline::generateTemporaryFiles(const fs::path& projectPath, const fs::path& tempDir) {
     std::cout << "      📝 Генерация временных Python-скриптов для web..." << std::endl;
 
     if (!writeFile(tempDir / "setup_emsdk.py", setup_emsdk_py)) {
@@ -280,7 +280,7 @@ bool WebBuildPipeline::runCMakeAndCompile() {
     }
 
     // 1. ВЫЗЫВАЕМ УНИВЕРСАЛЬНЫЙ МЕТОД
-    if (!generateTemporaryFiles(temp_scripts_dir)) {
+    if (!generateTemporaryFiles(projectPath_, temp_scripts_dir)) {
         std::cerr << "      ❌ ОШИБКА: Не удалось сгенерировать временные скрипты Python." << std::endl;
         return false;
     }

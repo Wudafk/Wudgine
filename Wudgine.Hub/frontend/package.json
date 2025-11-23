@@ -14,6 +14,7 @@
   },
   "dependencies": {
     "@nuxt/ui-pro": "^3.3.4",
+    "@nuxtjs/proxy": "^2.1.0",
     "@pinia/nuxt": "^0.11.2",
     "@tailwindcss/vite": "^4.1.13",
     "nuxt": "^4.1.1",

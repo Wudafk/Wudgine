@@ -1,5 +1,5 @@
 #include "include/Commands.hpp"
-#include "include/Pathes.hpp"
+#include "../../packages/Wudgine.Hub.CLI.API/include/Wudgine.Hub.CLI.API/Pathes.hpp"
 #include "include/HubManager.hpp"
 #include "include/CreationPipeline/PipelineContext.hpp"
 #include "include/Pipelines/NativeProjectCreationPipeline.hpp"

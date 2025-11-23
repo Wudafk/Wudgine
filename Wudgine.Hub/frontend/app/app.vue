@@ -5,11 +5,13 @@
     <UButton @click="createProject">
       Создать проект
     </UButton>
+    <EditorsList plugin-url="" />
   </div>
 </template>
 
 <script setup lang="ts">
 import { ref } from 'vue';
+import EditorsList from "~/components/EditorsList.vue";
 
 onMounted(() => {
   // let qwe = window.ProjectApp.CreateProject;

@@ -3,12 +3,13 @@
 #include <fstream>
 #include <iostream>
 #include <algorithm>
+#include "Wudgine.Hub.CLI.API/API.hpp"
 
 using json = nlohmann::json;
 
-const fs::path HubManager::HUB_ROOT_DIR = fs::path(getenv("HOME")) / ".wudgine/hub";
-const fs::path HubManager::EDITORS_DIR = HubManager::HUB_ROOT_DIR / "editors";
-const fs::path HubManager::PROJECTS_FILE = HubManager::HUB_ROOT_DIR / "projects.json";
+// const fs::path HubManager::HUB_ROOT_DIR = fs::path(getenv("HOME")) / ".wudgine/hub";
+// const fs::path HubManager::EDITORS_DIR = HubManager::HUB_ROOT_DIR / "editors";
+// const fs::path HubManager::PROJECTS_FILE = HubManager::HUB_ROOT_DIR / "projects.json";
 
 // Scans the installation directory to find all installed editor versions.
 std::vector<EditorVersion> HubManager::findInstalledEditors() {

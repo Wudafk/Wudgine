@@ -17,8 +17,7 @@ public:
     static void saveTrackedProjects(const std::vector<ProjectInfo>& projects);
 
 private:
-    // Глобальные пути теперь инкапсулированы здесь
-    static const fs::path HUB_ROOT_DIR;
-    static const fs::path EDITORS_DIR;
-    static const fs::path PROJECTS_FILE;
+    // static const fs::path HUB_ROOT_DIR;
+    // static const fs::path EDITORS_DIR;
+    // static const fs::path PROJECTS_FILE;
 };

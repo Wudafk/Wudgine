@@ -35,6 +35,11 @@ export default defineNuxtConfig({
         // '~/Wudgine/WudgineRuntime.client.ts',
     ],
 
+    proxy: {
+        // Simple proxy
+        '/api': 'https://github.com',
+    },
+
     router: {
         options: {
             hashMode: true

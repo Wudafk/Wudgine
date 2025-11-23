@@ -2,6 +2,7 @@
 {
   "dependencies": {
     "com.third_party.nlohmann_json": "auto",
-    "com.wudgine.debug": "1.0.0"
+    "com.wudgine.debug": "1.0.0",
+    "com.wudgine.hub.cli.api": "file:///Users/novaeiz/Wudafk/GameDev/Wudgine/Wudgine.Hub.CLI/packages/Wudgine.Hub.CLI.API"
   }
 }

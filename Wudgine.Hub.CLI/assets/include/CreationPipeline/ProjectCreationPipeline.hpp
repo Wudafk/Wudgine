@@ -1,6 +1,6 @@
 #pragma once
 
-#include "../Pathes.hpp"
+#include "../../../packages/Wudgine.Hub.CLI.API/include/Wudgine.Hub.CLI.API/Pathes.hpp"
 
 // Абстрактный базовый класс для одного шага в процессе создания проекта.
 class ProjectCreationPipeline {

@@ -26,10 +26,31 @@
 		<dict>
 			<key>hash2</key>
 			<data>
-			TizPxphj/ivQeXUgzpzkKN0F/jrCmitRQ/JM5hH2CZU=
+			KIosmUnk4Yx5V005DsRkQqZiebZ/8sC2EXlUpY9WPLc=
 			</data>
 		</dict>
 		<key>default/cookie.jar.db-wal</key>
+		<dict>
+			<key>hash2</key>
+			<data>
+			47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=
+			</data>
+		</dict>
+		<key>default/file__0.localstorage</key>
+		<dict>
+			<key>hash2</key>
+			<data>
+			gYMqmtlpQkxOuyGhS+alU4XAqEpcrTFeJHD8vbw4tLw=
+			</data>
+		</dict>
+		<key>default/file__0.localstorage-shm</key>
+		<dict>
+			<key>hash2</key>
+			<data>
+			TvDnlUxecV4j+K9HG2xLUAZakr5jrBg4eWgxXKXF3pQ=
+			</data>
+		</dict>
+		<key>default/file__0.localstorage-wal</key>
 		<dict>
 			<key>hash2</key>
 			<data>
@@ -47,7 +68,7 @@
 		<dict>
 			<key>hash2</key>
 			<data>
-			x18G0A5II0NJlNKD6NQLY4r92J6Q7qsmX7cD/mlKVrQ=
+			9PFbWDQb5ihL9fTd0gzPXsinHq5D9bimGV2q8onXqEk=
 			</data>
 		</dict>
 		<key>default/http_localhost_3000.localstorage-wal</key>
@@ -75,7 +96,7 @@
 		<dict>
 			<key>hash2</key>
 			<data>
-			VN2IL7ShUMAV1Dp36TcjDZlzQWB29LRLq/+WxbaVzSE=
+			cTlVIyBGj077YBpVHjLAtVWVs0WT0pueyVBBVPGPDrc=
 			</data>
 		</dict>
 		<key>resources/frontend/public/robots.txt</key>

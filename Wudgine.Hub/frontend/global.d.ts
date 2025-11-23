@@ -34,6 +34,10 @@ interface EditorHost {
     OpenPlugin: (id: string, url: string, rect: any) => void;
 }
 
+interface ProjectApp {
+    CreateProject: () => void;
+}
+
 declare global {
     interface ComponentMeta {
         size: number;
@@ -44,5 +48,6 @@ declare global {
         Wudgine: Wudgine;
         WudgineBridge?: WudgineBridge;
         EditorHost: EditorHost;
+        ProjectApp: ProjectApp;
     }
 }

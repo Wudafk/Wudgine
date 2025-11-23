@@ -1,31 +1,26 @@
 <template>
   <div>
     <h1>Основной UI Редактора</h1>
-    <UButton @click="isPluginVisible = !isPluginVisible">
-      {{ isPluginVisible ? 'Закрыть плагин Viewport' : 'Открыть плагин Viewport' }}
+    <UInput></UInput>
+    <UButton @click="createProject">
+      Создать проект
     </UButton>
-
-    <hr />
-
-    <ClientOnly>
-<!--      scriptUrl="http://localhost:3001/plugin_viewport.js"-->
-      <PluginLoader
-          v-if="isPluginVisible"
-          scriptUrl="http://localhost:3001/plugin_viewport.js"
-          cssUrl="http://localhost:3001/plugin_viewport.css"
-          pluginTagName="Viewport"
-      />
-    </ClientOnly>
-
-<!--        <UButton to="/lol" icon="i-lucide-rocket" size="md" color="primary" variant="solid">to lol</UButton>-->
   </div>
 </template>
 
 <script setup lang="ts">
 import { ref } from 'vue';
-import PluginLoader from '~/components/PluginLoader.vue';
 
-const isPluginVisible = ref(false);
+onMounted(() => {
+  // let qwe = window.ProjectApp.CreateProject;
+})
+
+function createProject() {
+  let qwe = window.ProjectApp.CreateProject;
+  console.log("qwe = ", qwe)
+  qwe();
+  console.log("window.ProjectApp = ", window.ProjectApp)
+}
 </script>
 
 <style>

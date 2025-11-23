@@ -35,6 +35,11 @@ export default defineNuxtConfig({
         // '~/Wudgine/WudgineRuntime.client.ts',
     ],
 
+    router: {
+        options: {
+            hashMode: true
+        }
+    },
     routeRules: {
         '/**': {
             cors: true,

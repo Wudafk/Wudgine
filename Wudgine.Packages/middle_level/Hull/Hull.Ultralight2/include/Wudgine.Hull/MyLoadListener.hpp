@@ -10,10 +10,11 @@ namespace Wudgine::Hull {
 
     using namespace ultralight;
 
+
     class MyLoadListener : public ultralight::LoadListener {
     public:
         MyLoadListener(std::shared_ptr<Wudgine::JSBridge::JSBridge> jsBridge) : m_jsBridge(jsBridge) {
-
+            Wu::DI::DIContainer::GetShared()->Register(jsBridge);
         }
         virtual void OnDOMReady(ultralight::View *caller,
                                 uint64_t frame_id,

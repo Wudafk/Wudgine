@@ -84,15 +84,26 @@ void RegisterContextMenuHelper(RefPtr<View> view) {
 
 }
 
+
+void JSBridge::SetAppJsObject(std::function<void(RefPtr<View>)> onSetupViewCallback) {
+    this->m_onSetupViewCallback = std::move(onSetupViewCallback);
+}
+
 void JSBridge::SetupView(RefPtr<View> view) {
+
     RegisterContextMenuHelper(view);
 
     RefPtr<JSContext> context = view->LockJSContext();
+    this->m_ctx = context;
+
     SetJSContext(context->ctx());
+
 
     JSObject global = JSGlobalObject();
 
     JSObject wudgineBridge = JSObject();
+
+    // global["App"] = m_appJsObject;
 
     // The corrected way to bind a C++ function with a return value
     wudgineBridge["getContiguousBuffers"] = JSCallbackWithRetval(
@@ -209,6 +220,8 @@ void JSBridge::SetupView(RefPtr<View> view) {
     wudgineBridge["Editor"] = JSValue(editor);
 
     global["WudgineBridge"] = JSValue(wudgineBridge);
+
+    m_onSetupViewCallback(view);
 }
 
 //

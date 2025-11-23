@@ -173,8 +173,10 @@ namespace Wudgine::JSBridge {
 
     }
 
+
     class JSBridge {
     public:
+
         JSBridge(std::shared_ptr<Wudgine::Shell::WudgineShell> wudgineShell);
 
         void SetEntityManager(std::shared_ptr<ECS::EntityManager> entityManager) {
@@ -182,7 +184,13 @@ namespace Wudgine::JSBridge {
         }
 
         void SetupView(RefPtr<View> view);
+
+        void SetAppJsObject(std::function<void(RefPtr<View>)> onSetupViewCallback);
     private:
+        RefPtr<JSContext> m_ctx;
+
+        std::function<void(RefPtr<View>)> m_onSetupViewCallback;
+
         std::shared_ptr<ECS::EntityManager> m_entityManager;
         std::shared_ptr<Wudgine::Shell::WudgineShell> m_wudgineShell;
     };

@@ -1,4 +1,6 @@
 #include <iostream>
+#include <AppCore/JSHelpers.h>
+
 #include "include/systems/CameraSystem.hpp"
 #include "include/systems/SpinSystem.hpp"
 #include "include/systems/CircularMotionSystem.hpp"
@@ -6,6 +8,7 @@
 #include "Debug/Debug.hpp"
 #include "Wudgine.Runtime/WudgineRuntime.hpp"
 #include "Wudgine.Hull/WudgineHull.hpp"
+#include "Wudgine.JSBridge/JSBridge.hpp"
 
 int main(int argc, char *argv[]) {
     std::cout << "Hello World 2!" << std::endl;
@@ -127,5 +130,78 @@ int main(int argc, char *argv[]) {
         systemManager.SetupGroups();
         //===
         DEBUG::Log(appWorld->getSystemManager()->getRootGroup()->HierarchyToString());
+
+
+        /*
+        ultralight::JSObject projectJSObject = ultralight::JSObject();
+
+        projectJSObject["CreateProject"] = ultralight::JSCallback(
+            [](const ultralight::JSObject &thisObject, const ultralight::JSArgs &args) {
+                std::cout << "OnClicked by CreateProject button. Called in C++ code." << std::endl;
+                // JSValueRef exception = nullptr;
+                //
+                // // 2. Получаем второй аргумент: systemFullName (string)
+                // std::string id;
+                // if (JSValueIsString(context->ctx(), args[0])) {
+                //     JSStringRef jsString = JSValueToStringCopy(context->ctx(), args[0], &exception);
+                //     // Преобразование JSStringRef в std::string (нужна вспомогательная функция)
+                //     id = ConvertJSString(jsString);
+                //     JSStringRelease(jsString);
+                // }
+                // std::string url;
+                // if (JSValueIsString(context->ctx(), args[1])) {
+                //     JSStringRef jsString = JSValueToStringCopy(context->ctx(), args[1], &exception);
+                //     // Преобразование JSStringRef в std::string (нужна вспомогательная функция)
+                //     url = ConvertJSString(jsString);
+                //     JSStringRelease(jsString);
+                // }
+                //
+                // OpenPlugin(view, id, url);
+            }
+        );
+        Wudgine::JSBridge::jsBridgeSingleton->jsGlobal["App"] = ultralight::JSValue(projectJSObject);
+        */
+        // ultralight::JSObject projectJSObject = ultralight::JSObject();
+
+            std::cout << "Last CHECK!!: (2)" << std::endl;
+
+
+        auto jsBridge = Wu::DI::DIContainer::GetShared()->get<Wudgine::JSBridge::JSBridge>();
+        jsBridge->SetAppJsObject([jsBridge](auto view) {
+            JSObject global = JSGlobalObject();
+
+            JSObject projectJSObject = JSObject();
+            RefPtr<JSContext> context = view->LockJSContext();
+
+            projectJSObject["CreateProject"] = ultralight::JSCallback(
+                [view, context](const ultralight::JSObject &thisObject, const ultralight::JSArgs &args) {
+                    std::cout << "OnClicked by CreateProject button. Called in C++ code." << std::endl;
+                    // JSValueRef exception = nullptr;
+                    //
+                    // // 2. Получаем второй аргумент: systemFullName (string)
+                    // std::string id;
+                    // if (JSValueIsString(context->ctx(), args[0])) {
+                    //     JSStringRef jsString = JSValueToStringCopy(context->ctx(), args[0], &exception);
+                    //     // Преобразование JSStringRef в std::string (нужна вспомогательная функция)
+                    //     id = ConvertJSString(jsString);
+                    //     JSStringRelease(jsString);
+                    // }
+                    // std::string url;
+                    // if (JSValueIsString(context->ctx(), args[1])) {
+                    //     JSStringRef jsString = JSValueToStringCopy(context->ctx(), args[1], &exception);
+                    //     // Преобразование JSStringRef в std::string (нужна вспомогательная функция)
+                    //     url = ConvertJSString(jsString);
+                    //     JSStringRelease(jsString);
+                    // }
+                    //
+                    // OpenPlugin(view, id, url);
+                }
+            );
+
+            global["ProjectApp"] = JSValue(projectJSObject);
+
+            std::cout << "Last CHECK!!: (333)" << std::endl;
+
+        });
     });
 }

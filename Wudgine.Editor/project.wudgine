@@ -1,0 +1,8 @@
+{
+  "projectName": "Wudgine.Hub",
+  "engineVersion": "1.0.0",
+  "paths": {
+    "native": "./native",
+    "frontend": "./frontend"
+  }
+}

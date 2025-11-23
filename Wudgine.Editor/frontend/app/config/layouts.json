@@ -1,0 +1,46 @@
+{
+  "activeWorkspace": "Layout",
+  "workspaces": {
+    "Layout": {
+      "id": "root_layout",
+      "type": "leaf",
+      "editorType": "3D Viewport"
+    },
+    "Modeling": {
+      "id": "root_modeling",
+      "type": "container",
+      "splitDirection": "horizontal",
+      "splitPercentage": 75,
+      "children": [
+        {
+          "id": "model_view",
+          "type": "leaf",
+          "editorType": "3D Viewport"
+        },
+        {
+          "id": "model_props",
+          "type": "container",
+          "splitDirection": "vertical",
+          "splitPercentage": 50,
+          "children": [
+            {
+              "id": "model_outliner",
+              "type": "leaf",
+              "editorType": "Outliner"
+            },
+            {
+              "id": "model_details",
+              "type": "leaf",
+              "editorType": "Properties"
+            }
+          ]
+        }
+      ]
+    },
+    "Shading": {
+      "id": "root_shading",
+      "type": "leaf",
+      "editorType": "Shader Editor"
+    }
+  }
+}

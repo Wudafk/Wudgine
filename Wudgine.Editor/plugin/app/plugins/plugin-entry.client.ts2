@@ -1,0 +1,191 @@
+// plugins/plugin-entry.client.ts (Гибридный режим - Context Bridge)
+// ИСПРАВЛЕНИЕ ОШИБКИ "Context conflict" - ДИНАМИЧЕСКИЙ ИМПОРТ APP.VUE
+// Используем createApp() с явной эмуляцией Nuxt Context и effectScope.
+
+import { defineCustomElement, defineComponent, h, createApp, effectScope, defineAsyncComponent } from 'vue';
+
+// !!! КРИТИЧЕСКОЕ ИЗМЕНЕНИЕ: Не импортируем App.vue напрямую.
+// Мы будем импортировать его асинхронно через defineAsyncComponent.
+
+// Импорты для Dev-режима (когда контекст не шарится)
+import { createRouter, createMemoryHistory } from 'vue-router';
+// @ts-ignore
+import routes from '#build/routes';
+import { createPinia } from 'pinia';
+
+const TAG_NAME = 'plugin-viewport';
+
+// Определяем интерфейс для сервисов, предоставляемых Хостом
+interface HostServices {
+    router: any; // Vue Router instance
+    fetch: typeof globalThis.fetch; // Global fetch or $fetch equivalent
+    pinia: any; // Pinia instance
+}
+
+// Глобальное хранилище для экземпляров
+declare global {
+    interface Window {
+        __NUXT_HOST_SERVICES__?: HostServices;
+        __PLUGIN_APP_INSTANCES__: Map<Element, any>;
+    }
+}
+window.__PLUGIN_APP_INSTANCES__ = window.__PLUGIN_APP_INSTANCES__ || new Map();
+
+
+// --- КОМПОНЕНТ-ОБЕРТКА ДЛЯ АСИНХРОННОЙ ЗАГРУЗКИ ---
+// Это гарантирует, что Nuxt-зависимости внутри App.vue не будут запущены синхронно
+// при импорте модуля плагина.
+const PluginWrapper = defineComponent({
+    // Обертка будет рендерить асинхронно загруженный App.vue
+    setup() {
+        // Динамический импорт App.vue. Это происходит только при рендеринге обертки.
+        const AsyncApp = defineAsyncComponent(() => import('~/app.vue'));
+        return () => h(AsyncApp);
+    }
+});
+
+
+const NuxtCustomElement = defineCustomElement(defineComponent({
+    props: {
+        pluginId: { type: String, required: true },
+    },
+
+    // Shadow DOM для изоляции стилей
+    shadow: { mode: 'open' },
+
+    setup(props) {
+        let appInstance: any = null; // Vue App instance
+        let scope: any = null; // Vue Effect Scope for cleaning up context
+
+        // Контейнер нужен, чтобы избежать конфликта контекста при повторном монтировании
+        const rootContainerId = `plugin-root-${props.pluginId}`;
+
+        // Функция для монтирования приложения (вызывается в connectedCallback)
+        const mountApp = async (rootElement: Element) => {
+            if (appInstance) return; // Уже смонтировано
+
+            // --- КЛЮЧЕВОЙ ШАГ 1: Создание Effect Scope для полной изоляции ---
+            scope = effectScope(true);
+
+            scope.run(() => {
+                const hostServices = window.__NUXT_HOST_SERVICES__;
+                const useHostServices = !!hostServices; // Флаг для определения режима
+
+                // --- 2. СОЗДАНИЕ ЧИСТОГО VUE APP, ИСПОЛЬЗУЯ PluginWrapper ---
+                // Запускаем createApp с оберткой, которая асинхронно загрузит App.vue
+                appInstance = createApp(PluginWrapper as any);
+
+                let currentRouter: any = null;
+                let currentPinia: any = null;
+                let currentFetch: typeof globalThis.fetch | undefined = undefined;
+
+                if (useHostServices) {
+                    // *** PROD MODE: ИСПОЛЬЗУЕМ СЕРВИСЫ ХОСТА ***
+                    currentRouter = hostServices!.router;
+                    currentPinia = hostServices!.pinia;
+                    currentFetch = hostServices!.fetch;
+                    console.log(`[Plugin ${props.pluginId}] Mounted using HOST services (Prod Mode).`);
+                } else {
+                    // *** DEV MODE: ИСПОЛЬЗУЕМ ВНУТРЕННИЕ ИЗОЛИРОВАННЫЕ СЕРВИСЫ ***
+                    currentRouter = createRouter({
+                        history: createMemoryHistory(),
+                        routes: routes as any[],
+                    });
+                    currentPinia = createPinia();
+                    currentFetch = globalThis.fetch.bind(globalThis);
+                    console.log(`[Plugin ${props.pluginId}] Mounted using INTERNAL services (Dev Mode).`);
+                }
+
+                // --- 3. ИНЖЕКЦИЯ VUE-ПЛАГИНОВ ---
+                // КЛЮЧЕВОЕ ИСПРАВЛЕНИЕ: Вызываем .use() только для *внутренних* (Dev Mode) сервисов,
+                // чтобы избежать двойной инициализации (и конфликта контекста) для шаренных сервисов хоста.
+                if (!useHostServices) {
+                    if (currentRouter) {
+                        appInstance.use(currentRouter);
+                    }
+                    if (currentPinia) {
+                        appInstance.use(currentPinia);
+                    }
+                } else {
+                    console.log(`[Plugin ${props.pluginId}] Skipping .use() for Host services to prevent context conflict.`);
+                }
+
+                // --- 4. ЭМУЛЯЦИЯ NUXT APP CONTEXT ---
+                const nuxtAppMock = {
+                    vueApp: appInstance,
+                    router: currentRouter,
+                    pinia: currentPinia,
+                    payload: { data: {}, state: {} },
+                    isHydrating: false,
+                    provide: (name: string, value: any) => {
+                        appInstance.provide(name, value);
+                        appInstance.config.globalProperties[name] = value;
+                    },
+                    $fetch: currentFetch || globalThis.fetch.bind(globalThis),
+                };
+
+                appInstance.provide('nuxt-app', nuxtAppMock);
+                // Агрессивно инжектируем мок в глобальные свойства
+                Object.assign(appInstance.config.globalProperties, nuxtAppMock);
+
+                // --- ОБЩАЯ ЧАСТЬ МОНТИРОВАНИЯ ---
+                if (appInstance) {
+                    const mountTarget = rootElement.shadowRoot ? rootElement.shadowRoot.querySelector(`#${rootContainerId}`) : rootElement;
+                    if(mountTarget) {
+                        appInstance.mount(mountTarget);
+                        window.__PLUGIN_APP_INSTANCES__.set(rootElement, appInstance);
+                    } else {
+                        console.error(`[Plugin ${props.pluginId}] Mount target not found!`);
+                    }
+                }
+            }); // End scope.run
+        };
+
+        return { rootContainerId, mountApp, scope };
+    },
+
+    // Vue Render function (создает контейнер)
+    render() {
+        return h('div', { id: this.rootContainerId, class: 'w-full h-full' });
+    },
+
+    // Lifecycle hook для монтирования
+    connectedCallback(this: any) {
+        // Используем setTimeout(0) для отсрочки монтирования
+        setTimeout(() => {
+            this.mountApp(this);
+        }, 0);
+    },
+
+    disconnectedCallback(this: any) {
+        const instance = window.__PLUGIN_APP_INSTANCES__.get(this);
+        if (instance) {
+            instance.unmount();
+            window.__PLUGIN_APP_INSTANCES__.delete(this);
+            console.log(`[Plugin ${this.pluginId}] Unmounted.`);
+        }
+        // Очищаем Effect Scope
+        if (this.scope) {
+            this.scope.stop();
+            console.log(`[Plugin ${this.pluginId}] Effect scope stopped.`);
+        }
+    }
+}));
+
+
+// --- ЭКСПОРТ ДЛЯ ХОСТА ---
+/**
+ * Регистрирует Web Component и возвращает имя тега.
+ */
+function registerWebComponent() {
+    if (!customElements.get(TAG_NAME)) {
+        customElements.define(TAG_NAME, NuxtCustomElement);
+        console.log(`[Nuxt Plugin] Custom Element <${TAG_NAME}> registered on host request.`);
+    }
+    return TAG_NAME;
+}
+
+// Экспорт для Rollup/Vite, чтобы хост мог получить эту функцию
+export default {
+    registerWebComponent
+};

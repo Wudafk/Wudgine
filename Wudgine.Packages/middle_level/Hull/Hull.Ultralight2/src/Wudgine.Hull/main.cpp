@@ -204,12 +204,47 @@ private:
 };
 // CONSTRUCTOR_ARGS(UpdateUITemporarySystem, RefPtr<ultralight::View>);
 
+#include <iostream>
+#include <string>
+#include <filesystem> // Для std::filesystem::path
+
+#ifdef _WIN32
+#include <windows.h>
+#elif __linux__
+#include <unistd.h>
+#elif __APPLE__
+#include <mach-o/dyld.h>
+#endif
+
+std::string get_executable_path() {
+    char buffer[1024];
+#ifdef _WIN32
+    // 윈도우즈 (Windows)
+    GetModuleFileName(NULL, buffer, sizeof(buffer));
+#elif __linux__
+    // 🐧 Linux
+    readlink("/proc/self/exe", buffer, sizeof(buffer));
+#elif __APPLE__
+    // 🍏 macOS
+    uint32_t size = sizeof(buffer);
+    if (_NSGetExecutablePath(buffer, &size) != 0) {
+        // Если буфер слишком мал, можно выделить больше памяти и попробовать снова
+        return ""; // Возвращаем ошибку для простоты
+    }
+#endif
+    return std::string(buffer);
+}
+
 namespace Wudgine::Hull {
 int WudgineHull::Run(const std::function<void()>& onRun) {
     _w();
     std::shared_ptr<Debug::SignalHandler> m_signalHandler;
     m_signalHandler = std::make_shared<Debug::SignalHandler>();
     m_signalHandler->Init();
+
+    ultralight::Settings settings;
+    // Установите путь к вашей папке с ресурсами
+    settings.file_system_path = "./assets/";
 
     // 1. Создайте экземпляр App
     // App::Create() предоставляет все необходимые реализации
@@ -224,7 +259,9 @@ int WudgineHull::Run(const std::function<void()>& onRun) {
     ultralight::Config config;
     // Устанавливаем путь кэша в подкаталоге вашего проекта.
     // Это решит проблему с правами доступа.
-    config.cache_path = "/Users/novaeiz/MyFolder/OLD/GameDev/Godot4Games/WudgineHull/";
+    std::filesystem::path executable_path = get_executable_path();
+    config.cache_path = executable_path.parent_path().parent_path().string().c_str();//"/Users/novaeiz/MyFolder/OLD/GameDev/Godot4Games/WudgineHull/";
+    std::cout << "44 123 config.cache_path = " << executable_path.parent_path().parent_path().string() << std::endl;
     config.resource_path_prefix = "resources/";
     config.font_hinting = ultralight::FontHinting::Smooth;
     config.font_gamma = 3; // Добавьте эту строку
@@ -242,6 +279,7 @@ int WudgineHull::Run(const std::function<void()>& onRun) {
     ultralight::Platform &platform = ultralight::Platform::instance();
     platform.set_logger(new MyLogger());
     platform.set_config(config);
+
     _w();
     _w(platform.set_file_system(ultralight::GetPlatformFileSystem(config.cache_path)));
 
@@ -252,7 +290,7 @@ int WudgineHull::Run(const std::function<void()>& onRun) {
     //    // Если вы хотите рендерить на CPU, вам не нужен GPUDriver
     //    // Но если захотите использовать GPU, вам нужно будет создать и установить его
     ////    platform.set_gpu_driver(nullptr);
-    DEBUG::Log("Config set OK");
+    DEBUG::Log("123 Config set OK");
 
     // RefPtr<ultralight::App> app = _w(ultralight::App::Create());
 
@@ -261,7 +299,11 @@ int WudgineHull::Run(const std::function<void()>& onRun) {
 
     //    auto renderer = app->renderer();
     // 3. Создаем Renderer напрямую.
+    DEBUG::Log("1-1 Config set OK");
+
     auto renderer = _w(ultralight::Renderer::Create());
+    DEBUG::Log("2 Config set OK");
+
     g_renderer = renderer;
     DEBUG::Log("App created OK");
     ///
@@ -386,7 +428,19 @@ int WudgineHull::Run(const std::function<void()>& onRun) {
     _w(view->set_load_listener(new MyLoadListener(jsBridge)));
 
     //_w(view->LoadURL("https://docus.dev/en"));
-    _w(view->LoadURL("http://localhost:3000"));
+
+    auto localUrl = "file://" + executable_path.parent_path().parent_path().string() + "/resources/frontend/public/index.html";
+    auto isUrlDevMode = false;
+    auto devModeUrl = "http://localhost:3000";
+    // if (isUrlDevMode) {
+    //     loadUrl = devModeUrl;
+    // } else {
+    localUrl = "file:///resources/frontend/public/index.html";
+    // }
+    String loadUrl = (localUrl).c_str();
+    DEBUG::Log("7 OK loadUrl = " + localUrl);
+
+    _w(view->LoadURL(loadUrl));
     // _w(view->LoadURL("/Users/novaeiz/Wudafk/GameDev/Wudgine/Wudgine.Examples.EmptyProject10/test.html"));
     // _w(view->LoadURL("https://google.com"));
 

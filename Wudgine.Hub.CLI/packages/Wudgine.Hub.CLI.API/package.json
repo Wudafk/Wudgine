@@ -1,0 +1,8 @@
+{
+  "name": "com.wudgine.cli.api",
+  "version": "1.0.0",
+  "dependencies": {
+  },
+  "link_libraries": [
+  ]
+}

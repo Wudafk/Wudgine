@@ -10,6 +10,8 @@
 #include "Wudgine.Hull/WudgineHull.hpp"
 #include "Wudgine.JSBridge/JSBridge.hpp"
 
+#include "Wudgine.Hub.CLI.API/API.hpp"
+
 int main(int argc, char *argv[]) {
     std::cout << "Hello World 2!" << std::endl;
     return Wudgine::Hull::WudgineHull::Run([]() {
@@ -176,6 +178,7 @@ int main(int argc, char *argv[]) {
             projectJSObject["CreateProject"] = ultralight::JSCallback(
                 [view, context](const ultralight::JSObject &thisObject, const ultralight::JSArgs &args) {
                     std::cout << "OnClicked by CreateProject button. Called in C++ code." << std::endl;
+                    Wudgine::Hub::CLI::API::CreateProject();
                     // JSValueRef exception = nullptr;
                     //
                     // // 2. Получаем второй аргумент: systemFullName (string)

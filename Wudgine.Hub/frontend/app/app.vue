@@ -16,10 +16,7 @@ onMounted(() => {
 })
 
 function createProject() {
-  let qwe = window.ProjectApp.CreateProject;
-  console.log("qwe = ", qwe)
-  qwe();
-  console.log("window.ProjectApp = ", window.ProjectApp)
+  window.ProjectApp.CreateProject();
 }
 </script>
 

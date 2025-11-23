@@ -5,6 +5,7 @@
     "com.wudgine.runtime": "1.0.0",
     "com.wudgine.render": "1.0.0",
     "com.wudgine.graphics": "1.0.0",
-    "com.wudgine.hull": "1.0.0"
+    "com.wudgine.hull": "1.0.0",
+    "com.wudgine.cli.api": "file:///Users/novaeiz/Wudafk/GameDev/Wudgine/Wudgine.Hub.CLI/packages/Wudgine.Hub.CLI.API"
   }
 }

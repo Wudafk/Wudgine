@@ -35,8 +35,8 @@ WudgineShell::~WudgineShell() {
 }
 
 void *WudgineShell::InitializeAndGetNativeHandle(Wudgine::Shell::CreateNativeWindowFunction createWindow) {
-    size_t width = 1280;
-    size_t height = 720;
+    size_t width = 2500;
+    size_t height = 1200;
 // Создаем окно
     m_window = createWindow(width, height, "Wudgine Editor");
 //
@@ -47,7 +47,7 @@ void *WudgineShell::InitializeAndGetNativeHandle(Wudgine::Shell::CreateNativeWin
 
     m_diContainer = Wu::DI::DIContainer::Create();
     m_diContainer->Register<Wudgine::Asset::AssetRegistry>(Wudgine::Asset::AssetRegistry::GetShared());
-    m_renderer = Wudgine::Render::Vulkan::VulkanRenderer::Create(m_diContainer, VulkanWindowParams{std::dynamic_pointer_cast<iVulkanWindow>(m_window), 800, 600});
+    m_renderer = Wudgine::Render::Vulkan::VulkanRenderer::Create(m_diContainer, VulkanWindowParams{std::dynamic_pointer_cast<iVulkanWindow>(m_window), (int)width, (int)height});
     m_renderGraph = m_diContainer->Register<Wudgine::RenderGraph::Vulkan::VulkanRenderGraph>(m_diContainer->ResolveAndConstruct<Wudgine::RenderGraph::Vulkan::VulkanRenderGraph>());
     // m_render = m_diContainer->Register<Wudgine::RenderGraph::Vulkan::RenderOrchestrator>(m_diContainer->ResolveAndConstruct<Wudgine::RenderGraph::Vulkan::RenderOrchestrator>());
 

@@ -278,6 +278,7 @@ void VulkanRenderGraph::CompileAndExecute(std::shared_ptr<Wudgine::Render::iRend
     // Защита от деления на ноль (если свернули окно)
     if (viewport.width <= 0 || viewport.height <= 0) return;
 
+
     // 2. Рассчитываем соотношение сторон ИМЕННО ДЛЯ ЭТОЙ ОБЛАСТИ
     float aspectRatio = viewport.width / viewport.height; //m_vulkan->getSwapChainExtent()->handle.width / (float)m_vulkan->getSwapChainExtent()->handle.height
 
@@ -293,11 +294,24 @@ void VulkanRenderGraph::CompileAndExecute(std::shared_ptr<Wudgine::Render::iRend
     // proj = camera.projection;
     _w();
 
-    glm::mat4 orthoProj = glm::ortho(0.0f, (float)viewport.width ,//m_vulkan->getSwapChainExtent()->handle.width
-                                     (float)viewport.height,//m_vulkan->getSwapChainExtent()->handle.height
+    auto fullScreenExtent = m_vulkan->getSwapChainExtent()->handle;
+    auto fullScreenWidth = fullScreenExtent.width;
+    auto fullScreenHeight = fullScreenExtent.height;
+    glm::mat4 orthoProj;
+    if (false) {
+        float left = 0;
+        float right = viewport.width/2;
+        float top = viewport.y;
+        float bottom = viewport.y + viewport.height;
+
+        // Матрица проекции
+        orthoProj = glm::ortho(left, right, bottom, top, -1.0f, 1.0f);
+    } else {
+        orthoProj = glm::ortho(0.0f, (float)fullScreenWidth ,//m_vulkan->getSwapChainExtent()->handle.width
+                                     (float)fullScreenHeight,//m_vulkan->getSwapChainExtent()->handle.height
                                      0.0f,
                                      -1.0f, 1.0f);
-
+    }
 
     auto qwe = vulkanRenderer->getDIContainer()->get<VulkanFrameData>();
     uint32_t currentFrame = qwe->GetCurrentFrameIndex();
@@ -325,10 +339,6 @@ void VulkanRenderGraph::CompileAndExecute(std::shared_ptr<Wudgine::Render::iRend
 //    auto currentFrameIndex = vulkanRenderer.GetCurrentImageIndex();
 
     _w();
-    _w();
-
-
-    std::cout << "viewportArea.z = " << viewportArea.z << std::endl;
 
     VkRect2D scissor{};
     scissor.offset = {static_cast<int32_t>(viewportArea.x), static_cast<int32_t>(viewportArea.y)};

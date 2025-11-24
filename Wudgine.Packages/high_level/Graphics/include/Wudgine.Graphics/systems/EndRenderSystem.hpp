@@ -28,10 +28,10 @@ namespace Wudgine::Graphics {
             _w();
 
             Wudgine::Graphics::Viewport viewport;
-            viewport.x = 0.3;//0.4;
-            viewport.y = 0.3;//0.4;
-            viewport.width = 0.3;//0.3;
-            viewport.height = 0.3;//0.3;
+            viewport.x = 0.1;//.3;//0.4;
+            viewport.y = 0.1;//.3;//0.4;
+            viewport.width = 0.8;//.3;//0.3;
+            viewport.height = 0.8;//.3;//0.3;
 
             // _w(m_render->CompileAndExecute(m_renderer, camera));
             // Формируем вектор (x, y, w, h)

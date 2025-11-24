@@ -224,6 +224,18 @@ VkPipeline PipelineBuilder::build(VkPipelineLayout pipelineLayout, const VkExten
     colorBlending.blendConstants[2] = 0.0f;
     colorBlending.blendConstants[3] = 0.0f;
 
+
+    // 1. Указываем, какие параметры будут изменяться динамически
+    std::vector<VkDynamicState> dynamicStates = {
+        VK_DYNAMIC_STATE_VIEWPORT,
+        VK_DYNAMIC_STATE_SCISSOR
+    };
+
+    VkPipelineDynamicStateCreateInfo dynamicState{};
+    dynamicState.sType = VK_STRUCTURE_TYPE_PIPELINE_DYNAMIC_STATE_CREATE_INFO;
+    dynamicState.dynamicStateCount = static_cast<uint32_t>(dynamicStates.size());
+    dynamicState.pDynamicStates = dynamicStates.data();
+
     // Сборка финальной структуры
     VkGraphicsPipelineCreateInfo pipelineInfo = {};
     pipelineInfo.sType = VK_STRUCTURE_TYPE_GRAPHICS_PIPELINE_CREATE_INFO;
@@ -236,7 +248,7 @@ VkPipeline PipelineBuilder::build(VkPipelineLayout pipelineLayout, const VkExten
     pipelineInfo.pMultisampleState = &multisampling;
     pipelineInfo.pDepthStencilState = &m_depthStencil;
     pipelineInfo.pColorBlendState = &colorBlending;
-    pipelineInfo.pDynamicState = nullptr;
+    pipelineInfo.pDynamicState = &dynamicState;
     pipelineInfo.layout = pipelineLayout; // ✅ ИСПОЛЬЗУЕМ ПЕРЕДАННЫЙ LAYOUT
     pipelineInfo.renderPass = m_renderPass->handle;
     if (isUI) {

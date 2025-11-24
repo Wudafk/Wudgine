@@ -17,6 +17,8 @@ namespace Wudgine::RenderGraph {
 
         virtual void Submit(const Wudgine::Render::UIRenderable &renderable) = 0;
 
-        virtual void RenderFrame(const ECS::Camera &camera) = 0;
+        virtual void RenderFrame(const ECS::Camera &camera, const Math::vec4& viewportRect) = 0;
+        virtual void Present() = 0;
+
     };
 }

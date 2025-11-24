@@ -6,6 +6,7 @@
 #include "Wudgine.Render/Renderable.hpp" // Включаем нашу новую структуру
 #include <vector>
 #include "Wudgine.Graphics/systemGroups/EndRenderSystemGroup.hpp"
+#include "Wudgine.Graphics/Viewport.hpp"
 
 namespace Wudgine::Graphics {
     using namespace Wudgine::Render;
@@ -26,8 +27,18 @@ namespace Wudgine::Graphics {
         void Update(double deltaTime, const SystemState &systemState, Entity entity, ECS::Camera camera) {
             _w();
 
+            Wudgine::Graphics::Viewport viewport;
+            viewport.x = 0.3;//0.4;
+            viewport.y = 0.3;//0.4;
+            viewport.width = 0.3;//0.3;
+            viewport.height = 0.3;//0.3;
+
             // _w(m_render->CompileAndExecute(m_renderer, camera));
-            _w(m_render->RenderFrame(camera));
+            // Формируем вектор (x, y, w, h)
+            glm::vec4 viewRect = {viewport.x, viewport.y, viewport.width, viewport.height};
+
+            // Рендерим камеру в указанную область
+            m_render->RenderFrame(camera, viewRect);
         }
 
     private:

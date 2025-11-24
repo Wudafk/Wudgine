@@ -229,13 +229,28 @@ void VulkanRenderGraph::BeginFrame() {
     m_vulkanRenderer->BeginFrame();
 }
 
-void VulkanRenderGraph::RenderFrame(const ECS::Camera &camera) {
-    CompileAndExecute(std::static_pointer_cast<Render::iRenderer>(m_vulkanRenderer), camera);
+void VulkanRenderGraph::RenderFrame(const ECS::Camera &camera, const Math::vec4& viewportRect) {
+    auto extent = m_vulkan->getSwapChainExtent()->handle;
+
+    // 2. Рассчитываем пиксельные координаты из нормализованных (0..1)
+    float x = viewportRect.x * extent.width;
+    float y = viewportRect.y * extent.height;
+    float w = viewportRect.z * extent.width;
+    float h = viewportRect.w * extent.height;
+
+    // 3. Вызываем рендер, передавая рассчитанный Viewport
+    // (Вам нужно передать эти x,y,w,h в CompileAndExecute или установить их в Context)
+    CompileAndExecute(std::static_pointer_cast<Render::iRenderer>(m_vulkanRenderer), camera, {x,y,w,h});
+    // CompileAndExecute(std::static_pointer_cast<Render::iRenderer>(m_vulkanRenderer), camera);
+    // m_vulkanRenderer->EndFrame();
+}
+
+void VulkanRenderGraph::Present() {
+    // Выносим презентацию в отдельный метод
     m_vulkanRenderer->EndFrame();
 }
 
-
-void VulkanRenderGraph::CompileAndExecute(std::shared_ptr<Wudgine::Render::iRenderer> p_renderer, const ECS::Camera &camera) {
+void VulkanRenderGraph::CompileAndExecute(std::shared_ptr<Wudgine::Render::iRenderer> p_renderer, const ECS::Camera &camera, const glm::vec4& viewportArea) {
     _w();
     if (m_meshNodes.empty() && m_uiNodes.empty()) {
         return;
@@ -249,21 +264,38 @@ void VulkanRenderGraph::CompileAndExecute(std::shared_ptr<Wudgine::Render::iRend
     vulkanRenderer->ResetCurrentDescriptorPool();
     _w();
 
+    auto commandBuffer = _w(vulkanRenderer->GetCommandBuffer());
+
+    VkViewport viewport{};
+    viewport.x = viewportArea.x;
+    viewport.y = viewportArea.y;
+    viewport.width = viewportArea.z;
+    viewport.height = viewportArea.w;
+    viewport.minDepth = 0.0f;
+    viewport.maxDepth = 1.0f;
+    vkCmdSetViewport(*commandBuffer, 0, 1, &viewport);
+
+    // Защита от деления на ноль (если свернули окно)
+    if (viewport.width <= 0 || viewport.height <= 0) return;
+
+    // 2. Рассчитываем соотношение сторон ИМЕННО ДЛЯ ЭТОЙ ОБЛАСТИ
+    float aspectRatio = viewport.width / viewport.height; //m_vulkan->getSwapChainExtent()->handle.width / (float)m_vulkan->getSwapChainExtent()->handle.height
+
     // Создаём матрицы View и Projection
     // 2. Настраиваем матрицу View
     glm::mat4 view = glm::lookAt(glm::vec3(0.0f, 0.0f, 20.0f), glm::vec3(0.0f, 0.0f, 0.0f), glm::vec3(0.0f, 1.0f, 0.0f));
     // 3. Настраиваем матрицу Projection
-    float aspectRatio = m_vulkan->getSwapChainExtent()->handle.width / (float)m_vulkan->getSwapChainExtent()->handle.height;
     glm::mat4 proj = glm::perspective(glm::radians(45.0f), aspectRatio, 0.1f, 100.0f);
     // 4. КРИТИЧНОЕ ИСПРАВЛЕНИЕ: Переворачиваем ось Y для Vulkan
     proj[1][1] *= -1;
 
     view = camera.view;
-    proj = camera.projection;
+    // proj = camera.projection;
     _w();
 
-    glm::mat4 orthoProj = glm::ortho(0.0f, (float)m_vulkan->getSwapChainExtent()->handle.width,
-                                     (float)m_vulkan->getSwapChainExtent()->handle.height, 0.0f,
+    glm::mat4 orthoProj = glm::ortho(0.0f, (float)viewport.width ,//m_vulkan->getSwapChainExtent()->handle.width
+                                     (float)viewport.height,//m_vulkan->getSwapChainExtent()->handle.height
+                                     0.0f,
                                      -1.0f, 1.0f);
 
 
@@ -293,11 +325,19 @@ void VulkanRenderGraph::CompileAndExecute(std::shared_ptr<Wudgine::Render::iRend
 //    auto currentFrameIndex = vulkanRenderer.GetCurrentImageIndex();
 
     _w();
-
-    auto commandBuffer = _w(vulkanRenderer->GetCommandBuffer());
     _w();
 
-    _w(vulkanRenderer->BeginRenderPass(*commandBuffer));
+
+    std::cout << "viewportArea.z = " << viewportArea.z << std::endl;
+
+    VkRect2D scissor{};
+    scissor.offset = {static_cast<int32_t>(viewportArea.x), static_cast<int32_t>(viewportArea.y)};
+    scissor.extent = {static_cast<uint32_t>(viewportArea.z), static_cast<uint32_t>(viewportArea.w)};
+
+    _w(vulkanRenderer->BeginRenderPass(*commandBuffer, scissor));
+
+    vkCmdSetViewport(*commandBuffer, 0, 1, &viewport);
+    vkCmdSetScissor(*commandBuffer, 0, 1, &scissor);
 
     for (const auto& node : m_meshNodes) {
         node->Execute(context);

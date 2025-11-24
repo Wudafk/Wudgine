@@ -9,11 +9,14 @@
 #include "Wudgine.Graphics/systems/CircularMotionSystem.hpp"
 #include "Wudgine.Graphics/systems/EndRenderSystem.hpp"
 #include "Wudgine.Graphics/systems/RenderSystem.hpp"
+#include "Wudgine.Graphics/systems/PresentSystem.hpp"
 #include "Wudgine.Graphics/systems/SpinSystem.hpp"
 #include "Wudgine.Graphics/systems/UIRenderSystem.hpp"
 #include "Wudgine.Graphics/systems/WorldToScreenSystem.hpp"
 
 namespace Wudgine::Graphics {
+    class PresentSystem;
+
     void AddModule(ECS::SystemManager &systemManager) {
         systemManager.RegisterSystem<RenderSystemGroup>();
         systemManager.RegisterSystem<BeginRenderSystemGroup>();
@@ -27,6 +30,8 @@ namespace Wudgine::Graphics {
         // systemManager.RegisterSystem<SpinSystem>();
         // systemManager.RegisterSystem<CircularMotionSystem>();
         systemManager.RegisterSystem<RenderSystem>();
+        systemManager.RegisterSystem<PresentSystem>();
+
         systemManager.RegisterSystem<UIRenderSystem>();
         systemManager.RegisterSystem<WorldToScreenSystem>();
     }

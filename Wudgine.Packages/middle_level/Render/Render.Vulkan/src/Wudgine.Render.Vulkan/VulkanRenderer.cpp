@@ -419,7 +419,7 @@ namespace Wudgine::Render::Vulkan {
             throw std::runtime_error("failed to begin recording command buffer!");
         }
     }
-    void VulkanRenderer::BeginRenderPass(VkCommandBuffer commandBuffer) {
+    void VulkanRenderer::BeginRenderPass(VkCommandBuffer commandBuffer, VkRect2D renderArea) {
         _w();
         // 1. Инициализируем VkRenderPassBeginInfo
         VkRenderPassBeginInfo renderPassInfo{};
@@ -432,8 +432,12 @@ namespace Wudgine::Render::Vulkan {
         _w();
 
         // 2. Указываем область рендеринга
-        renderPassInfo.renderArea.offset = {0, 0};
-        renderPassInfo.renderArea.extent = m_vulkan->getSwapChainExtent()->handle;
+
+        renderPassInfo.renderArea = renderArea;
+
+        //fullarea
+        // renderPassInfo.renderArea.offset = {0, 0};
+        // renderPassInfo.renderArea.extent = m_vulkan->getSwapChainExtent()->handle;
         _w();
 
         // 3. Настраиваем значения для очистки буферов

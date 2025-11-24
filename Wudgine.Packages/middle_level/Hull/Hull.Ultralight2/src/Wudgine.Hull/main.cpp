@@ -442,7 +442,7 @@ int WudgineHull::Run(const std::function<void()>& onRun) {
     String loadUrl = (localUrl).c_str();
     DEBUG::Log("7 OK loadUrl = " + localUrl);
 
-    _w(view->LoadURL(loadUrl));
+    // _w(view->LoadURL(loadUrl));
     // _w(view->LoadURL("/Users/novaeiz/Wudafk/GameDev/Wudgine/Wudgine.Examples.EmptyProject10/test.html"));
     // _w(view->LoadURL("https://google.com"));
 

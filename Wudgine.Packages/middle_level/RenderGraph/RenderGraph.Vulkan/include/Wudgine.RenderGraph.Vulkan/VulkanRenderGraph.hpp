@@ -42,10 +42,11 @@ namespace Wudgine::RenderGraph::Vulkan {
         void Submit(const Wudgine::Render::Renderable &renderable) override;
         void Submit(const Wudgine::Render::UIRenderable &renderable) override;
 
-        void RenderFrame(const ECS::Camera &camera) override;
+        void RenderFrame(const ECS::Camera &camera, const Math::vec4& viewportRect) override;
+        void Present() override;
 
 //        void CompileAndExecute(Wudgine::Render::iRenderer& p_renderer) override;
-        void CompileAndExecute(std::shared_ptr<Wudgine::Render::iRenderer> p_renderer, const ECS::Camera &camera);
+        void CompileAndExecute(std::shared_ptr<Wudgine::Render::iRenderer> p_renderer, const ECS::Camera &camera, const glm::vec4& viewportArea);
 
     private:
         std::shared_ptr<Wudgine::Render::Vulkan::Vulkan> m_vulkan;

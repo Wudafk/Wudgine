@@ -1,3 +1,4 @@
+#include "Wudgine.JSBridge/AsyncGit.h"
 #include "Wudgine.JSBridge/JSBridge.hpp"
 #include "Wudgine.Shell/WudgineShell.hpp"
 #include <Ultralight/JavaScript.h>
@@ -222,6 +223,8 @@ void JSBridge::SetupView(RefPtr<View> view) {
     global["WudgineBridge"] = JSValue(wudgineBridge);
 
     m_onSetupViewCallback(view);
+
+    API::RegisterGitAPI(view);
 }
 
 //

@@ -4,6 +4,8 @@
 #include "Wudgine.Shell/WudgineShell.hpp"
 #include "Wudgine.Window/Window.hpp"
 #include "Wudgine.JSBridge/JSBridge.hpp"
+#include "Wudgine.JSBridge/AsyncGit.h"
+#include "Wudgine.JSBridge/TaskScheduler.h"
 #include <GLFW/glfw3.h> // <--- Добавить
 
 
@@ -492,6 +494,8 @@ int WudgineHull::Run(const std::function<void()>& onRun) {
         // }
 
         // window.wudgine.Runtime.getGameLoopSystem().Tick();
+
+        API::TaskScheduler::GetInstance().RunTasks();
     });
 
     renderer.reset();

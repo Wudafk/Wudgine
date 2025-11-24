@@ -1,42 +1,59 @@
-<template>
-  <div>
-    <h1>Основной UI Редактора</h1>
-    <UInput></UInput>
-    <UButton @click="createProject">
-      Создать проект
-    </UButton>
-    <EditorsList plugin-url="" />
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref } from 'vue';
-import EditorsList from "~/components/EditorsList.vue";
+import AppHeader from "~/components/AppHeader.vue";
 
-onMounted(() => {
-  // let qwe = window.ProjectApp.CreateProject;
+const items = [
+  {
+    label: 'Editors',
+    icon: 'i-lucide-anvil',
+    slot: 'editors'
+  },
+  {
+    label: 'Projects',
+    icon: 'i-lucide-pickaxe',
+    slot: 'projects'
+  }
+]
+
+const state = reactive({
+  name: 'Benjamin Canac',
+  username: 'benjamincanac',
+  currentPassword: '',
+  newPassword: '',
+  confirmPassword: ''
 })
-
-function createProject() {
-  window.ProjectApp.CreateProject();
-}
 </script>
 
-<style>
-/* Стили Хоста */
-body {
-  background: #1e1e1e;
-  color: #eee;
-  font-family: sans-serif;
-  /*padding: 2rem;*/
-}
-button {
-  /*padding: 10px 15px;*/
-  /*font-size: 16px;*/
-  cursor: pointer;
-}
-hr {
-  margin: 20px 0;
-  border-color: #555;
-}
-</style>
+<template>
+  <div>
+    <AppHeader></AppHeader>
+    <UTabs :items="items">
+      <template #editors>
+        <EditorList/>
+        <!--      <UForm :state="state" class="flex flex-col gap-4">-->
+        <!--        <UFormField label="Name" name="name">-->
+        <!--          <UInput v-model="state.name" class="w-full" />-->
+        <!--        </UFormField>-->
+        <!--        <UFormField label="Username" name="username">-->
+        <!--          <UInput v-model="state.username" class="w-full" />-->
+        <!--        </UFormField>-->
+        <!--      </UForm>-->
+      </template>
+
+      <template #projects>
+        <ProjectList/>
+
+        <!--      <UForm :state="state" class="flex flex-col gap-4">-->
+        <!--        <UFormField label="Current Password" name="current" required>-->
+        <!--          <UInput v-model="state.currentPassword" type="password" required class="w-full" />-->
+        <!--        </UFormField>-->
+        <!--        <UFormField label="New Password" name="new" required>-->
+        <!--          <UInput v-model="state.newPassword" type="password" required class="w-full" />-->
+        <!--        </UFormField>-->
+        <!--        <UFormField label="Confirm Password" name="confirm" required>-->
+        <!--          <UInput v-model="state.confirmPassword" type="password" required class="w-full" />-->
+        <!--        </UFormField>-->
+        <!--      </UForm>-->
+      </template>
+    </UTabs>
+  </div>
+</template>

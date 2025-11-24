@@ -6,5 +6,5 @@ Library(JSBridge.Ultralight default
         ./include
         PRIVATE_LINK_LIBS
         PUBLIC_LINK_LIBS
-        tp::entt tp::Ultralight w:ECS w:Gameplay w:Shell
+        tp::entt tp::Ultralight w:ECS w:Gameplay w:Shell w:HubCLIAPI
 )

@@ -5,6 +5,15 @@
 
 using namespace Wudgine::Hub::CLI;
 
+/**
+ * @brief Проверяет наличие файла-маркера .install_success внутри папки редактора.
+ * @param editorPath Полный путь к папке редактора.
+ * @return true, если маркер найден.
+ */
+bool API::_isEditorInstalled(const fs::path& editorPath) {
+    fs::path markerPath = editorPath / ".install_success";
+    return fs::exists(markerPath);
+}
 
 std::vector<std::string> API::GetEditorList() {
     std::cout << "CreateProject... " << std::endl;
@@ -22,7 +31,13 @@ std::vector<std::string> API::GetEditorList() {
                     // Добавляем имя папки в список
                     // entry.path().filename() возвращает только имя файла/папки,
                     // а .string() преобразует его в std::string.
-                    editorsList.push_back(entry.path().filename().string());
+                    if (_isEditorInstalled(entry.path())) {
+                        // Добавляем имя папки в список
+                        editorsList.push_back(entry.path().filename().string());
+                    } else {
+                        // Опционально: лог для отладки
+                        // std::cout << "Пропущена папка (нет маркера успеха): " << entry.path().filename().string() << std::endl;
+                    }
                 }
             }
         } else {

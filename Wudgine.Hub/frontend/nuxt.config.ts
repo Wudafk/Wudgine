@@ -96,7 +96,8 @@ export default defineNuxtConfig({
         //     'import.meta.env.DEV': 'false', // Дополнительная мера для Vite
         // }
     },
-    modules: ["nuxt-single-html", '@nuxt/ui-pro', '@pinia/nuxt'],
+    modules: ["nuxt-single-html", '@nuxt/ui-pro', '@pinia/nuxt',
+        '@nuxtjs/i18n'],
     singleHtml: {
         enabled: true,
         deleteInlinedFiles: true,

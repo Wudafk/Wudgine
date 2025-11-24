@@ -11,6 +11,7 @@ public:
     static void CreateProject();
 
 private:
+    static bool _isEditorInstalled(const fs::path& editorPath);
 };
 
 }

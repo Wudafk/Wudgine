@@ -6,6 +6,8 @@
 #include "include/systems/CircularMotionSystem.hpp"
 
 #include "Debug/Debug.hpp"
+#include "Wudgine.Graphics/components/Viewport.hpp"
+#include "Wudgine.Graphics/components/ViewportCameraTarget.hpp"
 #include "Wudgine.Runtime/WudgineRuntime.hpp"
 #include "Wudgine.Hull/WudgineHull.hpp"
 #include "Wudgine.JSBridge/JSBridge.hpp"
@@ -140,8 +142,21 @@ int main(int argc, char *argv[]) {
         cameraCircularMotion.radius = 25;
         cameraCircularMotion.speed = 0.25;
         auto &circularMotionProcessComponent = entityManager.addComponent<Gameplay::CircularMotionProcessComponent>(
-            cameraEntity);
+        cameraEntity);
+
+    auto appViewportEntity = entityManager.createEntity();
+    auto viewport = entityManager.addComponent<Wudgine::Graphics::Viewport>(appViewportEntity, 0.5, 0.5, 0.5, 0.5);
+    entityManager.addComponent<Wudgine::Graphics::ViewportCameraTarget>(appViewportEntity, cameraEntity);
+
+
+
+        auto appViewportEntity2 = entityManager.createEntity();
+        auto viewport2 = entityManager.addComponent<Wudgine::Graphics::Viewport>(appViewportEntity2, 0, 0, 0.5, 0.5);
+        entityManager.addComponent<Wudgine::Graphics::ViewportCameraTarget>(appViewportEntity2, cameraEntity);
+
         //===
+
+
 
         //===
 

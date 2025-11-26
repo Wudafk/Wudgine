@@ -106,7 +106,7 @@ namespace Wudgine::Render::Vulkan {
 
         std::shared_ptr<Wu::DI::DIContainer> getDIContainer() override { return m_diContainer; }
 
-        void BeginRenderPass(VkCommandBuffer commandBuffer, VkRect2D renderArea);
+        void BeginRenderPass(VkCommandBuffer commandBuffer, VkRect2D renderArea, bool shouldClear);
 
         void EndRenderPass(VkCommandBuffer commandBuffer);
 

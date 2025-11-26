@@ -227,17 +227,33 @@ void executeIfType(const std::unique_ptr<RenderGraphNode>& node, Func func) {
 
 void VulkanRenderGraph::BeginFrame() {
     m_vulkanRenderer->BeginFrame();
+    m_isFirstPassOfFrame = true;
 }
 
-void VulkanRenderGraph::RenderFrame(const ECS::Camera &camera, const Math::vec4& viewportRect) {
-    auto extent = m_vulkan->getSwapChainExtent()->handle;
+void VulkanRenderGraph::RenderFrame(const ECS::Camera &camera, const Math::vec4& relativeViewport) {
+    //auto extent = m_vulkan->getSwapChainExtent()->handle;
+    auto swapChainExtent = m_vulkan->getSwapChainExtent()->handle;
 
     // 2. Рассчитываем пиксельные координаты из нормализованных (0..1)
-    float x = viewportRect.x * extent.width;
-    float y = viewportRect.y * extent.height;
-    float w = viewportRect.z * extent.width;
-    float h = viewportRect.w * extent.height;
+    const glm::vec4& m_globalViewport = {100,100,swapChainExtent.width-200,swapChainExtent.height-200};
 
+    // 1. Определяем "Мастер-контейнер" (Global Viewport)
+    // Если глобальный вьюпорт не задан (или отрицательный), используем весь экран
+    float containerX = (m_globalViewport.x < 0) ? 0.0f : m_globalViewport.x;
+    float containerY = (m_globalViewport.y < 0) ? 0.0f : m_globalViewport.y;
+    float containerW = (m_globalViewport.z < 0) ? (float)swapChainExtent.width : m_globalViewport.z;
+    float containerH = (m_globalViewport.w < 0) ? (float)swapChainExtent.height : m_globalViewport.w;
+
+    // 2. Рассчитываем итоговый Viewport относительно контейнера
+    // relativeViewport содержит значения от 0.0 до 1.0
+
+    // Смещение = Смещение контейнера + (Смещение внутри * Ширину контейнера)
+    float x = containerX + (relativeViewport.x * containerW);
+    float y = containerY + (relativeViewport.y * containerH);
+
+    // Размер = Процент от ширины контейнера
+    float w = relativeViewport.z * containerW;
+    float h = relativeViewport.w * containerH;
     // 3. Вызываем рендер, передавая рассчитанный Viewport
     // (Вам нужно передать эти x,y,w,h в CompileAndExecute или установить их в Context)
     CompileAndExecute(std::static_pointer_cast<Render::iRenderer>(m_vulkanRenderer), camera, {x,y,w,h});
@@ -263,6 +279,8 @@ void VulkanRenderGraph::CompileAndExecute(std::shared_ptr<Wudgine::Render::iRend
     // (который в свою очередь делегирует вызов менеджеру пулов)
     vulkanRenderer->ResetCurrentDescriptorPool();
     _w();
+
+    auto swapChainExtent = m_vulkan->getSwapChainExtent()->handle;
 
     auto commandBuffer = _w(vulkanRenderer->GetCommandBuffer());
 
@@ -340,11 +358,32 @@ void VulkanRenderGraph::CompileAndExecute(std::shared_ptr<Wudgine::Render::iRend
 
     _w();
 
+    // 1. Render Area — ВСЕГДА на весь экран для первого прохода!
+    // Даже если камера смотрит в маленькое окошко 10x10 пикселей.
+    // Это заставит Vulkan залить весь экран цветом очистки.
+
+    // 2. Scissor — ограничивает область, где рисуются треугольники.
+    // Вот здесь мы задаем размеры вашего конкретного Viewport'а.
     VkRect2D scissor{};
     scissor.offset = {static_cast<int32_t>(viewportArea.x), static_cast<int32_t>(viewportArea.y)};
     scissor.extent = {static_cast<uint32_t>(viewportArea.z), static_cast<uint32_t>(viewportArea.w)};
 
-    _w(vulkanRenderer->BeginRenderPass(*commandBuffer, scissor));
+    VkRect2D renderPassArea{};
+
+    // 3. Запускаем Render Pass
+    // Если m_isFirstPassOfFrame == true, то renderPassArea (весь экран) зальется черным.
+    if (m_isFirstPassOfFrame) {
+        VkRect2D fullRenderPassArea{};
+        fullRenderPassArea.offset = {0, 0};
+        fullRenderPassArea.extent = m_vulkan->getSwapChainExtent()->handle;
+
+        renderPassArea = fullRenderPassArea;
+    } else {
+        renderPassArea = scissor;
+    }
+    _w(vulkanRenderer->BeginRenderPass(*commandBuffer, renderPassArea, m_isFirstPassOfFrame));
+
+    m_isFirstPassOfFrame = false;
 
     vkCmdSetViewport(*commandBuffer, 0, 1, &viewport);
     vkCmdSetScissor(*commandBuffer, 0, 1, &scissor);

@@ -419,7 +419,7 @@ namespace Wudgine::Render::Vulkan {
             throw std::runtime_error("failed to begin recording command buffer!");
         }
     }
-    void VulkanRenderer::BeginRenderPass(VkCommandBuffer commandBuffer, VkRect2D renderArea) {
+    void VulkanRenderer::BeginRenderPass(VkCommandBuffer commandBuffer, VkRect2D renderArea, bool shouldClear) {
         _w();
         // 1. Инициализируем VkRenderPassBeginInfo
         VkRenderPassBeginInfo renderPassInfo{};
@@ -434,6 +434,14 @@ namespace Wudgine::Render::Vulkan {
         // 2. Указываем область рендеринга
 
         renderPassInfo.renderArea = renderArea;
+
+        if (shouldClear) {
+            VkClearValue clearColor = {{{0.0f, 0.0f, 0.0f, 1.0f}}};
+            renderPassInfo.clearValueCount = 1;
+            renderPassInfo.pClearValues = &clearColor;
+        } else {
+            renderPassInfo.clearValueCount = 0; // При Load очистка не нужна
+        }
 
         //fullarea
         // renderPassInfo.renderArea.offset = {0, 0};

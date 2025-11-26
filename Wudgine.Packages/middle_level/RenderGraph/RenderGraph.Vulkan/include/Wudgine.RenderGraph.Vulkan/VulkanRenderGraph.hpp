@@ -48,7 +48,15 @@ namespace Wudgine::RenderGraph::Vulkan {
 //        void CompileAndExecute(Wudgine::Render::iRenderer& p_renderer) override;
         void CompileAndExecute(std::shared_ptr<Wudgine::Render::iRenderer> p_renderer, const ECS::Camera &camera, const glm::vec4& viewportArea);
 
+        // Метод для установки области (вызывайте его при изменении размера окна редактора или игры)
+        void SetGlobalViewport(float x, float y, float width, float height) {
+            m_globalViewport = {x, y, width, height};
+        }
     private:
+        bool m_isFirstPassOfFrame = true;
+
+        glm::vec4 m_globalViewport = {-1.0f, -1.0f, -1.0f, -1.0f};
+
         std::shared_ptr<Wudgine::Render::Vulkan::Vulkan> m_vulkan;
         std::shared_ptr<Wudgine::Render::Vulkan::VulkanRenderer> m_vulkanRenderer;
         std::shared_ptr<Wu::DI::OpaqueHandle<VkDevice>> m_device;

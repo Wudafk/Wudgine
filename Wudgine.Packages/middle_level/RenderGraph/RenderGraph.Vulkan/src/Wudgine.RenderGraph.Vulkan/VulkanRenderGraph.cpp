@@ -11,6 +11,7 @@
 #include "Wudgine.Render.Vulkan/Vulkan.hpp"
 #include <glm/glm.hpp>
 #include <glm/gtc/matrix_transform.hpp>
+#include <Wudgine.Graphics/components/Viewport.hpp>
 
 #include "ECS/components/Camera.hpp"
 
@@ -230,8 +231,45 @@ void VulkanRenderGraph::BeginFrame() {
     m_isFirstPassOfFrame = true;
 }
 
-void VulkanRenderGraph::RenderFrame(const ECS::Camera &camera, const Math::vec4& relativeViewport) {
-    //auto extent = m_vulkan->getSwapChainExtent()->handle;
+void VulkanRenderGraph::RenderFrame(const ECS::Camera &camera, const Graphics::Viewport& relativeViewport) {
+    // //auto extent = m_vulkan->getSwapChainExtent()->handle;
+    // auto swapChainExtent = m_vulkan->getSwapChainExtent()->handle;
+    //
+    // // 2. Рассчитываем пиксельные координаты из нормализованных (0..1)
+    // const glm::vec4& m_globalViewport = {100,100,swapChainExtent.width-200,swapChainExtent.height-200};
+    //
+    // // 1. Определяем "Мастер-контейнер" (Global Viewport)
+    // // Если глобальный вьюпорт не задан (или отрицательный), используем весь экран
+    // float containerX = (m_globalViewport.x < 0) ? 0.0f : m_globalViewport.x;
+    // float containerY = (m_globalViewport.y < 0) ? 0.0f : m_globalViewport.y;
+    // float containerW = (m_globalViewport.z < 0) ? (float)swapChainExtent.width : m_globalViewport.z;
+    // float containerH = (m_globalViewport.w < 0) ? (float)swapChainExtent.height : m_globalViewport.w;
+    //
+    // // 2. Рассчитываем итоговый Viewport относительно контейнера
+    // // relativeViewport содержит значения от 0.0 до 1.0
+    //
+    // // Смещение = Смещение контейнера + (Смещение внутри * Ширину контейнера)
+    // float x = containerX + (relativeViewport.x * containerW);
+    // float y = containerY + (relativeViewport.y * containerH);
+    //
+    // // Размер = Процент от ширины контейнера
+    // float w = relativeViewport.z * containerW;
+    // float h = relativeViewport.w * containerH;
+    // 3. Вызываем рендер, передавая рассчитанный Viewport
+    // (Вам нужно передать эти x,y,w,h в CompileAndExecute или установить их в Context)
+    // CompileAndExecute(std::static_pointer_cast<Render::iRenderer>(m_vulkanRenderer), camera, {x,y,w,h});
+    CompileAndExecute(std::static_pointer_cast<Render::iRenderer>(m_vulkanRenderer), camera, ConvertRelativeViewportToGlobalViewport(relativeViewport));
+    // CompileAndExecute(std::static_pointer_cast<Render::iRenderer>(m_vulkanRenderer), camera);
+    // m_vulkanRenderer->EndFrame();
+}
+
+void VulkanRenderGraph::Present() {
+    // Выносим презентацию в отдельный метод
+    m_vulkanRenderer->EndFrame();
+}
+
+glm::vec4 VulkanRenderGraph::ConvertRelativeViewportToGlobalViewport(const Wudgine::Graphics::Viewport& relativeViewport) {
+
     auto swapChainExtent = m_vulkan->getSwapChainExtent()->handle;
 
     // 2. Рассчитываем пиксельные координаты из нормализованных (0..1)
@@ -251,26 +289,367 @@ void VulkanRenderGraph::RenderFrame(const ECS::Camera &camera, const Math::vec4&
     float x = containerX + (relativeViewport.x * containerW);
     float y = containerY + (relativeViewport.y * containerH);
 
-    // Размер = Процент от ширины контейнера
-    float w = relativeViewport.z * containerW;
-    float h = relativeViewport.w * containerH;
-    // 3. Вызываем рендер, передавая рассчитанный Viewport
-    // (Вам нужно передать эти x,y,w,h в CompileAndExecute или установить их в Context)
-    CompileAndExecute(std::static_pointer_cast<Render::iRenderer>(m_vulkanRenderer), camera, {x,y,w,h});
-    // CompileAndExecute(std::static_pointer_cast<Render::iRenderer>(m_vulkanRenderer), camera);
-    // m_vulkanRenderer->EndFrame();
+    float w = relativeViewport.width * containerW;
+    float h = relativeViewport.height * containerH;
+
+    return {x,y,w,h};
 }
 
-void VulkanRenderGraph::Present() {
-    // Выносим презентацию в отдельный метод
-    m_vulkanRenderer->EndFrame();
+void VulkanRenderGraph::ExecuteViewportRender(
+    const Wudgine::Graphics::Viewport& p_viewport,
+    const ECS::Camera* camera,
+    const Wudgine::Graphics::WebView* webView
+) {
+    // const ECS::Camera* camera2 = &camera;
+    // const ECS::Camera* webView = nullptr;
+
+    // Проверяем наличие 3D-контента (должны быть меши и должна быть камера)
+    bool shouldRender3D = camera != nullptr && !m_meshNodes.empty();
+    // Проверяем наличие 2D-контента (должен быть флаг UI и UI-ноды)
+    bool shouldRender2D = webView != nullptr && !m_uiNodes.empty();
+
+    std::cout << "1 OKEQWEQWE " << std::endl;
+
+    if (!shouldRender3D && !shouldRender2D) {
+        return;
+    }
+
+    const auto viewportArea = ConvertRelativeViewportToGlobalViewport(p_viewport);
+
+     const std::shared_ptr<Wudgine::Render::iRenderer> p_renderer = std::static_pointer_cast<Render::iRenderer>(m_vulkanRenderer);
+    std::shared_ptr<Wudgine::Render::Vulkan::VulkanRenderer> vulkanRenderer = std::static_pointer_cast<Wudgine::Render::Vulkan::VulkanRenderer>(p_renderer);
+    _w();
+
+    // 1. **НОВОЕ**: Получаем и сбрасываем пул через VulkanRenderer
+    // (который в свою очередь делегирует вызов менеджеру пулов)
+    vulkanRenderer->ResetCurrentDescriptorPool();
+    _w();
+
+    auto swapChainExtent = m_vulkan->getSwapChainExtent()->handle;
+
+    auto commandBuffer = _w(vulkanRenderer->GetCommandBuffer());
+
+    VkViewport viewport{};
+    viewport.x = viewportArea.x;
+    viewport.y = viewportArea.y;
+    viewport.width = viewportArea.z;
+    viewport.height = viewportArea.w;
+    viewport.minDepth = 0.0f;
+    viewport.maxDepth = 1.0f;
+    vkCmdSetViewport(*commandBuffer, 0, 1, &viewport);
+
+    // Защита от деления на ноль (если свернули окно)
+    if (viewport.width <= 0 || viewport.height <= 0) return;
+
+
+    // 2. Рассчитываем соотношение сторон ИМЕННО ДЛЯ ЭТОЙ ОБЛАСТИ
+    float aspectRatio = viewport.width / viewport.height; //m_vulkan->getSwapChainExtent()->handle.width / (float)m_vulkan->getSwapChainExtent()->handle.height
+
+    // Создаём матрицы View и Projection
+    // 2. Настраиваем матрицу View
+    glm::mat4 view = glm::lookAt(glm::vec3(0.0f, 0.0f, 20.0f), glm::vec3(0.0f, 0.0f, 0.0f), glm::vec3(0.0f, 1.0f, 0.0f));
+    // 3. Настраиваем матрицу Projection
+    glm::mat4 proj = glm::perspective(glm::radians(45.0f), aspectRatio, 0.1f, 100.0f);
+    // 4. КРИТИЧНОЕ ИСПРАВЛЕНИЕ: Переворачиваем ось Y для Vulkan
+    proj[1][1] *= -1;
+
+    view = camera->view;
+    // proj = camera.projection;
+    _w();
+
+    auto fullScreenExtent = m_vulkan->getSwapChainExtent()->handle;
+    auto fullScreenWidth = fullScreenExtent.width;
+    auto fullScreenHeight = fullScreenExtent.height;
+    glm::mat4 orthoProj;
+    if (false) {
+        float left = 0;
+        float right = viewport.width/2;
+        float top = viewport.y;
+        float bottom = viewport.y + viewport.height;
+
+        // Матрица проекции
+        orthoProj = glm::ortho(left, right, bottom, top, -1.0f, 1.0f);
+    } else {
+        orthoProj = glm::ortho(0.0f, (float)fullScreenWidth ,//m_vulkan->getSwapChainExtent()->handle.width
+                                     (float)fullScreenHeight,//m_vulkan->getSwapChainExtent()->handle.height
+                                     0.0f,
+                                     -1.0f, 1.0f);
+    }
+
+    auto qwe = vulkanRenderer->getDIContainer()->get<VulkanFrameData>();
+    uint32_t currentFrame = qwe->GetCurrentFrameIndex();
+    _w();
+
+    // 1. Создаём базовый контекст
+    RenderGraphContext context = {
+            .commandBuffer = static_cast<void*>(vulkanRenderer->GetCommandBuffer()),
+            .renderer = vulkanRenderer.get(),
+            .objectIndex = 0, // ✅ ИНИЦИАЛИЗИРУЕМ СЧЕТЧИК
+            .descriptorPool = vulkanRenderer->GetDescriptorPool(currentFrame),
+            .currentFrame = currentFrame, // ✅ ДОБАВЛЯЕМ ТЕКУЩИЙ КАДР
+            .viewMatrix = view, //glm::mat4(1.0f), // UI не нужна матрица вида
+            .perspectiveProjectionMatrix = proj,
+            .orthographicProjectionMatrix = orthoProj,
+            .renderPass = nullptr,
+    };
+
+
+//    uint32_t currentObjectIndex = 0; // ✅ Начинаем счетчик
+
+    // Создаем изменяемую копию контекста
+//    RenderGraphContext mutableContext = context;
+
+//    auto currentFrameIndex = vulkanRenderer.GetCurrentImageIndex();
+
+    _w();
+
+    // 1. Render Area — ВСЕГДА на весь экран для первого прохода!
+    // Даже если камера смотрит в маленькое окошко 10x10 пикселей.
+    // Это заставит Vulkan залить весь экран цветом очистки.
+
+    // 2. Scissor — ограничивает область, где рисуются треугольники.
+    // Вот здесь мы задаем размеры вашего конкретного Viewport'а.
+    VkRect2D scissor{};
+    scissor.offset = {static_cast<int32_t>(viewportArea.x), static_cast<int32_t>(viewportArea.y)};
+    scissor.extent = {static_cast<uint32_t>(viewportArea.z), static_cast<uint32_t>(viewportArea.w)};
+
+    VkRect2D renderPassArea{};
+
+    // 3. Запускаем Render Pass
+    // Если m_isFirstPassOfFrame == true, то renderPassArea (весь экран) зальется черным.
+    if (m_isFirstPassOfFrame) {
+        VkRect2D fullRenderPassArea{};
+        fullRenderPassArea.offset = {0, 0};
+        fullRenderPassArea.extent = m_vulkan->getSwapChainExtent()->handle;
+
+        renderPassArea = fullRenderPassArea;
+    } else {
+        renderPassArea = scissor;
+    }
+    _w(vulkanRenderer->BeginRenderPass(*commandBuffer, renderPassArea, m_isFirstPassOfFrame));
+
+    m_isFirstPassOfFrame = false;
+
+    vkCmdSetViewport(*commandBuffer, 0, 1, &viewport);
+    vkCmdSetScissor(*commandBuffer, 0, 1, &scissor);
+
+    for (const auto& node : m_meshNodes) {
+        node->Execute(context);
+        // ✅ ИНКРЕМЕНТИРУЕМ СЧЕТЧИК ДЛЯ СЛЕДУЮЩЕГО ОБЪЕКТА
+        context.objectIndex++;
+    }
+
+    vkCmdNextSubpass(*commandBuffer, VK_SUBPASS_CONTENTS_INLINE);
+
+    // if (shouldRender2D) {
+        for (const auto& node : m_uiNodes) {
+            node->Execute(context);
+            // ✅ ИНКРЕМЕНТИРУЕМ СЧЕТЧИК ДЛЯ СЛЕДУЮЩЕГО ОБЪЕКТА
+            context.objectIndex++;
+        }
+    // }
+
+    vulkanRenderer->EndRenderPass(*commandBuffer);
+
+//     // RenderFrame(*camera, p_viewport);
+//     // return;
+//     // Проверяем наличие 3D-контента (должны быть меши и должна быть камера)
+//     bool shouldRender3D = camera != nullptr && !m_meshNodes.empty();
+//     // Проверяем наличие 2D-контента (должен быть флаг UI и UI-ноды)
+//     bool shouldRender2D = webView != nullptr && !m_uiNodes.empty();
+//
+//     std::cout << "1 OKEQWEQWE " << std::endl;
+//
+//     if (!shouldRender3D && !shouldRender2D) {
+//         return;
+//     }
+//
+//     const auto viewportArea = ConvertRelativeViewportToGlobalViewport(p_viewport);
+//
+//     const std::shared_ptr<Wudgine::Render::iRenderer> p_renderer = std::static_pointer_cast<Render::iRenderer>(m_vulkanRenderer);
+//     std::shared_ptr<Wudgine::Render::Vulkan::VulkanRenderer> vulkanRenderer = std::static_pointer_cast<Wudgine::Render::Vulkan::VulkanRenderer>(p_renderer);
+//     _w();
+//
+//     // 1. **НОВОЕ**: Получаем и сбрасываем пул через VulkanRenderer
+//     // (который в свою очередь делегирует вызов менеджеру пулов)
+//     vulkanRenderer->ResetCurrentDescriptorPool();
+//     _w();
+//
+//     auto swapChainExtent = m_vulkan->getSwapChainExtent()->handle;
+//
+//     auto commandBuffer = _w(vulkanRenderer->GetCommandBuffer());
+//
+//     VkViewport viewport{};
+//     viewport.x = viewportArea.x;
+//     viewport.y = viewportArea.y;
+//     viewport.width = viewportArea.z;
+//     viewport.height = viewportArea.w;
+//     viewport.minDepth = 0.0f;
+//     viewport.maxDepth = 1.0f;
+//     vkCmdSetViewport(*commandBuffer, 0, 1, &viewport);
+//
+//     // Защита от деления на ноль (если свернули окно)
+//     if (viewport.width <= 0 || viewport.height <= 0) return;
+//
+//
+//     // 2. Рассчитываем соотношение сторон ИМЕННО ДЛЯ ЭТОЙ ОБЛАСТИ
+//     float aspectRatio = viewport.width / viewport.height; //m_vulkan->getSwapChainExtent()->handle.width / (float)m_vulkan->getSwapChainExtent()->handle.height
+//
+//     // // Создаём матрицы View и Projection
+//     // // 2. Настраиваем матрицу View
+//     // glm::mat4 view = glm::lookAt(glm::vec3(0.0f, 0.0f, 20.0f), glm::vec3(0.0f, 0.0f, 0.0f), glm::vec3(0.0f, 1.0f, 0.0f));
+//     // // 3. Настраиваем матрицу Projection
+//     // glm::mat4 proj = glm::perspective(glm::radians(45.0f), aspectRatio, 0.1f, 100.0f);
+//     // // 4. КРИТИЧНОЕ ИСПРАВЛЕНИЕ: Переворачиваем ось Y для Vulkan
+//     // proj[1][1] *= -1;
+//     //
+//     // view = camera->view;
+//
+//     glm::mat4 view = glm::mat4(1.0f);
+//     glm::mat4 proj = glm::mat4(1.0f);
+//
+//     if (shouldRender3D) {
+//
+//         // Создаём матрицы View и Projection
+//         // 2. Настраиваем матрицу View
+//         view = glm::lookAt(glm::vec3(0.0f, 0.0f, 20.0f), glm::vec3(0.0f, 0.0f, 0.0f), glm::vec3(0.0f, 1.0f, 0.0f));
+//         view = camera->view;
+//
+//         // 3. Настраиваем матрицу Projection
+//         proj = glm::perspective(glm::radians(45.0f), aspectRatio, 0.1f, 100.0f);
+//         // 4. КРИТИЧНОЕ ИСПРАВЛЕНИЕ: Переворачиваем ось Y для Vulkan
+//         proj[1][1] *= -1;
+//     }
+//
+//
+//     // proj = camera.projection;
+//     _w();
+//
+//     auto fullScreenExtent = m_vulkan->getSwapChainExtent()->handle;
+//     auto fullScreenWidth = fullScreenExtent.width;
+//     auto fullScreenHeight = fullScreenExtent.height;
+//     glm::mat4 orthoProj;
+//     if (false) {
+//         float left = 0;
+//         float right = viewport.width/2;
+//         float top = viewport.y;
+//         float bottom = viewport.y + viewport.height;
+//
+//         // Матрица проекции
+//         orthoProj = glm::ortho(left, right, bottom, top, -1.0f, 1.0f);
+//     } else {
+//         orthoProj = glm::ortho(0.0f, (float)fullScreenWidth ,//m_vulkan->getSwapChainExtent()->handle.width
+//                                      (float)fullScreenHeight,//m_vulkan->getSwapChainExtent()->handle.height
+//                                      0.0f,
+//                                      -1.0f, 1.0f);
+//     }
+//
+//     auto qwe = vulkanRenderer->getDIContainer()->get<VulkanFrameData>();
+//     uint32_t currentFrame = qwe->GetCurrentFrameIndex();
+//     _w();
+//
+//     // 1. Создаём базовый контекст
+//     RenderGraphContext context = {
+//             .commandBuffer = static_cast<void*>(vulkanRenderer->GetCommandBuffer()),
+//             .renderer = vulkanRenderer.get(),
+//             .objectIndex = 0, // ✅ ИНИЦИАЛИЗИРУЕМ СЧЕТЧИК
+//             .descriptorPool = vulkanRenderer->GetDescriptorPool(currentFrame),
+//             .currentFrame = currentFrame, // ✅ ДОБАВЛЯЕМ ТЕКУЩИЙ КАДР
+//             .viewMatrix = view, //glm::mat4(1.0f), // UI не нужна матрица вида
+//             .perspectiveProjectionMatrix = proj,
+//             .orthographicProjectionMatrix = orthoProj,
+//             .renderPass = nullptr,
+//     };
+//
+//
+// //    uint32_t currentObjectIndex = 0; // ✅ Начинаем счетчик
+//
+//     // Создаем изменяемую копию контекста
+// //    RenderGraphContext mutableContext = context;
+//
+// //    auto currentFrameIndex = vulkanRenderer.GetCurrentImageIndex();
+//
+//     _w();
+//
+//     // 1. Render Area — ВСЕГДА на весь экран для первого прохода!
+//     // Даже если камера смотрит в маленькое окошко 10x10 пикселей.
+//     // Это заставит Vulkan залить весь экран цветом очистки.
+//
+//     // 2. Scissor — ограничивает область, где рисуются треугольники.
+//     // Вот здесь мы задаем размеры вашего конкретного Viewport'а.
+//     VkRect2D scissor{};
+//     scissor.offset = {static_cast<int32_t>(viewportArea.x), static_cast<int32_t>(viewportArea.y)};
+//     scissor.extent = {static_cast<uint32_t>(viewportArea.z), static_cast<uint32_t>(viewportArea.w)};
+//
+//     VkRect2D renderPassArea{};
+//
+//     // 3. Запускаем Render Pass
+//     // Если m_isFirstPassOfFrame == true, то renderPassArea (весь экран) зальется черным.
+//     if (m_isFirstPassOfFrame) {
+//         VkRect2D fullRenderPassArea{};
+//         fullRenderPassArea.offset = {0, 0};
+//         fullRenderPassArea.extent = m_vulkan->getSwapChainExtent()->handle;
+//
+//         renderPassArea = fullRenderPassArea;
+//     } else {
+//         renderPassArea = scissor;
+//     }
+//     _w(vulkanRenderer->BeginRenderPass(*commandBuffer, renderPassArea, m_isFirstPassOfFrame));
+//
+//     m_isFirstPassOfFrame = false;
+//
+//     vkCmdSetViewport(*commandBuffer, 0, 1, &viewport);
+//     vkCmdSetScissor(*commandBuffer, 0, 1, &scissor);
+//
+//
+//     if (shouldRender3D) {
+//         for (const auto& node : m_meshNodes) {
+//             node->Execute(context);
+//             // ✅ ИНКРЕМЕНТИРУЕМ СЧЕТЧИК ДЛЯ СЛЕДУЮЩЕГО ОБЪЕКТА
+//             context.objectIndex++;
+//         }
+//     }
+//
+//
+//     if (shouldRender2D) {
+//         vkCmdNextSubpass(*commandBuffer, VK_SUBPASS_CONTENTS_INLINE);
+//
+//         // for (const auto& node : m_uiNodes) {
+//         //     node->Execute(context);
+//         //     // ✅ ИНКРЕМЕНТИРУЕМ СЧЕТЧИК ДЛЯ СЛЕДУЮЩЕГО ОБЪЕКТА
+//         //     context.objectIndex++;
+//         // }
+//
+//     }
+//
+//
+//     vulkanRenderer->EndRenderPass(*commandBuffer);
 }
 
 void VulkanRenderGraph::CompileAndExecute(std::shared_ptr<Wudgine::Render::iRenderer> p_renderer, const ECS::Camera &camera, const glm::vec4& viewportArea) {
     _w();
-    if (m_meshNodes.empty() && m_uiNodes.empty()) {
+    // if (m_meshNodes.empty() && m_uiNodes.empty()) {
+    //     return;
+    // }
+
+    // const std::shared_ptr<Wudgine::Render::iRenderer> p_renderer = std::static_pointer_cast<Render::iRenderer>(m_vulkanRenderer);
+    _w();
+
+    const ECS::Camera* camera2 = &camera;
+    const ECS::Camera* webView = nullptr;
+
+    // Проверяем наличие 3D-контента (должны быть меши и должна быть камера)
+    bool shouldRender3D = camera2 != nullptr && !m_meshNodes.empty();
+    // Проверяем наличие 2D-контента (должен быть флаг UI и UI-ноды)
+    bool shouldRender2D = webView != nullptr && !m_uiNodes.empty();
+
+    std::cout << "1 OKEQWEQWE " << std::endl;
+
+    if (!shouldRender3D && !shouldRender2D) {
         return;
     }
+
+    // const auto viewportArea = ConvertRelativeViewportToGlobalViewport(p_viewport);
 
     std::shared_ptr<Wudgine::Render::Vulkan::VulkanRenderer> vulkanRenderer = std::static_pointer_cast<Wudgine::Render::Vulkan::VulkanRenderer>(p_renderer);
     _w();

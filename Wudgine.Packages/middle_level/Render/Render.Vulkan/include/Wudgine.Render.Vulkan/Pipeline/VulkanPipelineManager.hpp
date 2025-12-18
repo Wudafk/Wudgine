@@ -29,7 +29,6 @@ namespace Wudgine::Render::Vulkan {
         VkPipeline getPipeline(const PipelineConfiguration &config, VkPipelineLayout pipelineLayout);
 
         VkPipelineLayout getPipelineLayout(VkDescriptorSetLayout descriptorSetLayout);
-
     private:
         std::shared_ptr<Wu::DI::OpaqueHandle<VkDevice>> m_device;
         std::shared_ptr<Wu::DI::OpaqueHandle<VkRenderPass>> m_renderPass;

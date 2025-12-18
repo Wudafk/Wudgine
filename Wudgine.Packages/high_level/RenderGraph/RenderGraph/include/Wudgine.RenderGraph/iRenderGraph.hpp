@@ -4,6 +4,11 @@
 #include "Wudgine.Render/Renderable.hpp"
 #include "Wudgine.Render/UIRenderable.hpp"
 
+namespace Wudgine::Graphics {
+    struct WebView;
+    struct Viewport;
+}
+
 namespace Wudgine::RenderGraph {
     class iRenderGraph {
     public:
@@ -17,8 +22,15 @@ namespace Wudgine::RenderGraph {
 
         virtual void Submit(const Wudgine::Render::UIRenderable &renderable) = 0;
 
-        virtual void RenderFrame(const ECS::Camera &camera, const Math::vec4& viewportRect) = 0;
+        virtual void RenderFrame(const ECS::Camera &camera, const Graphics::Viewport& viewportRect) = 0;
         virtual void Present() = 0;
+
+        virtual void ExecuteViewportRender(
+            const Wudgine::Graphics::Viewport& p_viewport,
+            const ECS::Camera* camera,
+            const Wudgine::Graphics::WebView* webView
+        ) = 0;
+
 
     };
 }

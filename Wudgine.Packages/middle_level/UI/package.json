@@ -1,0 +1,10 @@
+{
+  "name": "com.wudgine.ui",
+  "version": "1.0.0",
+  "dependencies": {
+    "com.wudgine.utils": "1.0.0"
+  },
+  "link_libraries": [
+    "w:UI"
+  ]
+}

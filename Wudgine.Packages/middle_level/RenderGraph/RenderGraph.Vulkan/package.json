@@ -7,6 +7,7 @@
     "com.wudgine.asset": "1.0.0",
     "com.wudgine.rendergraph": "1.0.0",
     "com.wudgine.render.vulkan": "1.0.0",
+    "com.wudgine.graphics": "1.0.0",
     "com.wudgine.ecs": "1.0.0"
   },
   "link_libraries": [

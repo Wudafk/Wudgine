@@ -8,6 +8,7 @@
 #include "Wudgine.JSBridge/TaskScheduler.h"
 #include <GLFW/glfw3.h> // <--- Добавить
 
+#include "Wudgine.Hull/DetermineStartingURL.hpp"
 
 #include <string>
 #include <sstream>
@@ -18,6 +19,7 @@
 #include <Ultralight/CAPI.h>
 #include <AppCore/App.h>
 
+#include "../../include/Wudgine.Hull/DetermineStartingUrl.hpp"
 #include "Wudgine.Graphics/systemGroups/DrawRenderSystemGroup.hpp"
 #include "Wudgine.Graphics/systemGroups/RenderSystemGroup.hpp"
 #include "Wudgine.Graphics/systems/EndRenderSystem.hpp"
@@ -431,18 +433,21 @@ int WudgineHull::Run(const std::function<void()>& onRun) {
 
     //_w(view->LoadURL("https://docus.dev/en"));
 
-    auto localUrl = "file://" + executable_path.parent_path().parent_path().string() + "/resources/frontend/public/index.html";
-    auto isUrlDevMode = false;
-    auto devModeUrl = "http://localhost:3000";
-    // if (isUrlDevMode) {
-    //     loadUrl = devModeUrl;
-    // } else {
-    localUrl = "file:///resources/frontend/public/index.html";
-    // }
-    String loadUrl = (localUrl).c_str();
-    DEBUG::Log("7 OK loadUrl = " + localUrl);
+    // auto localUrl = "file://" + executable_path.parent_path().parent_path().string() + "/resources/frontend/public/index.html";
+    // auto isUrlDevMode = false;
+    // auto devModeUrl = "http://localhost:3000";
+    // // if (isUrlDevMode) {
+    // //     loadUrl = devModeUrl;
+    // // } else {
+    // localUrl = "file:///resources/frontend/public/index.html";
 
-    _w(view->LoadURL(loadUrl));
+    auto loadUrl = DetermineStartingURL();
+
+    // }
+    // String loadUrl = (localUrl).c_str();
+    DEBUG::Log("7 OK loadUrl = " + loadUrl);
+
+    _w(view->LoadURL(DetermineStartingURL().c_str()));
     // _w(view->LoadURL("/Users/novaeiz/Wudafk/GameDev/Wudgine/Wudgine.Examples.EmptyProject10/test.html"));
     // _w(view->LoadURL("https://google.com"));
 

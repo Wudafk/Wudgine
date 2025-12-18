@@ -5,5 +5,5 @@ Library(RenderGraph.Vulkan default
         ./include
         PRIVATE_LINK_LIBS
         PUBLIC_LINK_LIBS
-        tp::glm w:Core w:Asset w:RenderGraph w:Render.Vulkan w:ECS
+        tp::glm w:Core w:Asset w:RenderGraph w:Render.Vulkan w:ECS w:Graphics
 )

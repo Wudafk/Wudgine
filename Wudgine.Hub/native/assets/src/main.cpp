@@ -1,5 +1,7 @@
 #include <iostream>
 #include <AppCore/JSHelpers.h>
+#include <Wudgine.Graphics/components/ViewportWebViewTarget.hpp>
+#include <Wudgine.Graphics/components/WebView.hpp>
 
 #include "include/systems/CameraSystem.hpp"
 #include "include/systems/SpinSystem.hpp"
@@ -148,11 +150,15 @@ int main(int argc, char *argv[]) {
     auto viewport = entityManager.addComponent<Wudgine::Graphics::Viewport>(appViewportEntity, 0.5, 0.5, 0.5, 0.5);
     entityManager.addComponent<Wudgine::Graphics::ViewportCameraTarget>(appViewportEntity, cameraEntity);
 
-
+        auto mainWebViewEntity = entityManager.createEntity();
+        entityManager.addComponent<Wudgine::Graphics::WebView>(mainWebViewEntity, "qwe");
 
         auto appViewportEntity2 = entityManager.createEntity();
         auto viewport2 = entityManager.addComponent<Wudgine::Graphics::Viewport>(appViewportEntity2, 0, 0, 0.5, 0.5);
         entityManager.addComponent<Wudgine::Graphics::ViewportCameraTarget>(appViewportEntity2, cameraEntity);
+        entityManager.addComponent<Wudgine::Graphics::ViewportWebViewTarget>(appViewportEntity2, mainWebViewEntity);
+
+
 
         //===
 

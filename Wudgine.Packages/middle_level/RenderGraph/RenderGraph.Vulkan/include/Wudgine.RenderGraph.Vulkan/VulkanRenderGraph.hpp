@@ -12,6 +12,11 @@
 #include "Wudgine.Render.Vulkan/VulkanRenderer.hpp"
 #include "Wudgine.RenderGraph/RenderGraphNode.hpp"
 
+namespace Wudgine::Graphics {
+    struct WebView;
+    struct Viewport;
+}
+
 namespace Wudgine::Render::Vulkan {
     class Vulkan;
 }
@@ -42,7 +47,14 @@ namespace Wudgine::RenderGraph::Vulkan {
         void Submit(const Wudgine::Render::Renderable &renderable) override;
         void Submit(const Wudgine::Render::UIRenderable &renderable) override;
 
-        void RenderFrame(const ECS::Camera &camera, const Math::vec4& viewportRect) override;
+
+        void ExecuteViewportRender(
+            const Wudgine::Graphics::Viewport& p_viewport,
+            const ECS::Camera* camera,
+            const Wudgine::Graphics::WebView* webView
+        ) override;
+
+        void RenderFrame(const ECS::Camera &camera, const Graphics::Viewport& viewportRect) override;
         void Present() override;
 
 //        void CompileAndExecute(Wudgine::Render::iRenderer& p_renderer) override;
@@ -63,6 +75,8 @@ namespace Wudgine::RenderGraph::Vulkan {
         std::shared_ptr<Wu::DI::OpaqueHandle<VkPhysicalDevice>> m_physicalDevice;
         std::vector<std::unique_ptr<RenderGraphNode>> m_meshNodes;
         std::vector<std::unique_ptr<RenderGraphNode>> m_uiNodes;
+
+        glm::vec4 ConvertRelativeViewportToGlobalViewport(const Wudgine::Graphics::Viewport& relativeViewport);
 
         void AddNodeInternal(std::unique_ptr<RenderGraphNode> node);
         void AddUINodeInternal(std::unique_ptr<RenderGraphNode> node);

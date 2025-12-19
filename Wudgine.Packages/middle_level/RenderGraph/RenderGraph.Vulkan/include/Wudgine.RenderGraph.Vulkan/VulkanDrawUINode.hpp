@@ -25,6 +25,11 @@ namespace Wudgine::RenderGraph::Vulkan {
             m_useDynamicTexture = true;
         }
 
+        // Метод для подмены текстуры на лету
+        Asset::AssetGUID GetTextureGuid() {
+            return m_textureGuid;
+        }
+
     private:
         Asset::AssetGUID m_textureGuid;
         Wudgine::Asset::Texture::TextureId m_dynamicTextureId; // Храним динамический ID

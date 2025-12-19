@@ -340,15 +340,15 @@ public:
         //
         //
         // DEBUG::Log(m_world->getSystemManager()->getRootGroup()->HierarchyToString());
-
-        auto uiEntity = entityManager.createEntity();
-        entityManager.addComponent<UIRenderable>(uiEntity,
-                                               AssetGUID::FromPath("/Users/novaeiz/MyFolder/OLD/GameDev/Godot4Games/WudgineHull/modules/Wudgine/demo/meshes/Cube/Cube_BaseColor.png"),
-                                                 Math::vec2(0.5f, 0.5f),
-                                                 Math::vec2(1.0f, 1.0f),
-                                                 Math::vec4(1.0f, 1.0f, 1.0f, 0.5f),
-                                                 0.9f
-        );
+        //
+        // auto uiEntity = entityManager.createEntity();
+        // entityManager.addComponent<UIRenderable>(uiEntity,
+        //                                        AssetGUID::FromPath("/Users/novaeiz/MyFolder/OLD/GameDev/Godot4Games/WudgineHull/modules/Wudgine/demo/meshes/Cube/Cube_BaseColor.png"),
+        //                                          Math::vec2(0.5f, 0.5f),
+        //                                          Math::vec2(1.0f, 1.0f),
+        //                                          Math::vec4(1.0f, 1.0f, 1.0f, 0.5f),
+        //                                          0.9f
+        // );
 
         DEBUG::Log("7-2 OK");
 

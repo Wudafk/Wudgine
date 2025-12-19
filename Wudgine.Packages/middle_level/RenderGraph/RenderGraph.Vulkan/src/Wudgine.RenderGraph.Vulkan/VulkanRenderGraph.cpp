@@ -200,6 +200,8 @@ Math::mat4 CreateUITransformMatrix4(const glm::vec2& position, const glm::vec2& 
 void VulkanRenderGraph::Submit(const Wudgine::Render::UIRenderable &renderable) {
     _w();
 //    Math::mat4 transform = CreateTransformMatrix(renderable.position, renderable.size);
+        std::cout << "3 WebViewImpl Init -> m_webViewTextureId.GetGUID() = " << renderable.textureGUID << std::endl;
+
     this->AddUINodeInternal(std::make_unique<Wudgine::RenderGraph::Vulkan::VulkanDrawUINode>(
             renderable.textureGUID,
             CreateUITransformMatrix4({m_vulkan->getSwapChainExtent()->handle.width/2,m_vulkan->getSwapChainExtent()->handle.height/2}, {m_vulkan->getSwapChainExtent()->handle.width,m_vulkan->getSwapChainExtent()->handle.height})
@@ -541,11 +543,18 @@ void VulkanRenderGraph::ExecuteViewportRender(
             // auto uiNode = std::dynamic_pointer_cast<VulkanDrawUINode>(node);
             auto uiNode = dynamic_cast<VulkanDrawUINode*>(node.get());
             if (uiNode) {
-                // МЕНЯЕМ ТЕКСТУРУ ВНУТРИ НОДЫ НА ЛЕТУ (если есть такой доступ)
-                uiNode->SetDynamicTexture(webViewTextureId);
 
-                // Вызываем выполнение ноды - она сама знает про PushConstants и дескрипторы
-                uiNode->Execute(context);
+                if (uiNode->GetTextureGuid() == webViewTextureId.GetGUID()) {
+                    uiNode->SetDynamicTexture(webViewTextureId);
+        std::cout << "2 WebViewImpl Init -> m_webViewTextureId.GetGUID() = " << uiNode->GetTextureGuid() << std::endl;
+
+                    uiNode->Execute(context);
+                }
+                // // МЕНЯЕМ ТЕКСТУРУ ВНУТРИ НОДЫ НА ЛЕТУ (если есть такой доступ)
+                // uiNode->SetDynamicTexture(webViewTextureId);
+                //
+                // // Вызываем выполнение ноды - она сама знает про PushConstants и дескрипторы
+                // uiNode->Execute(context);
                 std::cout << "[RenderGraph] Native UI Node Execute called" << std::endl;
             }
         }

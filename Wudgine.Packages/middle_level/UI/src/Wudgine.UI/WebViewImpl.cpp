@@ -7,6 +7,7 @@
 #include <filesystem>
 #include <utility>
 
+#include "Wudgine.Render/UIRenderable.hpp"
 #include "Utils/PathHelper.hpp"
 
 namespace Wudgine::UI {
@@ -61,6 +62,19 @@ namespace Wudgine::UI {
 
         std::string texturePath = "dynamic://webview_" + std::to_string(reinterpret_cast<uintptr_t>(this));
         m_webViewTextureId = m_textureManager->CreateRuntimeTexture(startWidth, startHeight, texturePath);
+
+        auto uiEntity = entityManager->createEntity();
+
+        std::cout << "WebViewImpl Init -> m_webViewTextureId.GetGUID() = " << m_webViewTextureId.GetGUID() << std::endl;
+
+        entityManager->addComponent<Render::UIRenderable>(uiEntity,
+                                                          m_webViewTextureId.GetGUID(),
+                                                          Math::vec2(0.5f, 0.5f),
+                                                          Math::vec2(1.0f, 1.0f),
+                                                          Math::vec4(1.0f, 1.0f, 1.0f, 0.5f),
+                                                          0.9f
+        );
+
 
         auto jsBridge = std::make_shared<Wudgine::JSBridge::JSBridge>();
         jsBridge->SetEntityManager(std::move(entityManager));

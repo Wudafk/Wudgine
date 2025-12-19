@@ -1,6 +1,5 @@
 #pragma once
 
-#include <iostream>
 #include <functional>
 #include "Wudgine.Shell/WudgineShellContext.hpp"
 

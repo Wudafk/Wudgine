@@ -149,17 +149,87 @@ namespace Wudgine::Render::Vulkan {
         DEBUG::Log("9 [PrepareTexture] = " + textureAsset->getId().GetGUID().ToString());
     }
 
-// VulkanTextureManager.cpp
+    void VulkanTextureManager::AllocateRuntimeResources(TextureId id, uint32_t width, uint32_t height, VkFormat format) {
+        auto guid = id.GetGUID();
+
+        // 1. Создание самого изображения
+        VkImage image;
+        VkDeviceMemory imageMemory;
+        this->CreateImage(
+            width, height, format,
+            VK_IMAGE_TILING_OPTIMAL,
+            VK_IMAGE_USAGE_TRANSFER_DST_BIT | VK_IMAGE_USAGE_SAMPLED_BIT,
+            VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT,
+            image, imageMemory
+        );
+
+        // 2. Исправленный переход лейаута
+        // Используем двухступенчатый переход, так как эти пути уже прописаны в TransitionImageLayout
+        VkCommandBuffer commandBuffer = m_bufferManager->BeginSingleTimeCommands();
+
+        // Шаг А: UNDEFINED -> TRANSFER_DST_OPTIMAL (Поддерживается в строках 377-382)
+        this->TransitionImageLayout(
+            commandBuffer, image, format,
+            VK_IMAGE_LAYOUT_UNDEFINED,
+            VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL
+        );
+
+        // Шаг Б: TRANSFER_DST_OPTIMAL -> SHADER_READ_ONLY_OPTIMAL (Поддерживается в строках 383-388)
+        this->TransitionImageLayout(
+            commandBuffer, image, format,
+            VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
+            VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL
+        );
+
+        m_bufferManager->EndSingleTimeCommands(commandBuffer);
+
+        // 3. Создание View и Sampler
+        VkImageView imageView = CreateImageView(m_device->handle, image, format, VK_IMAGE_ASPECT_COLOR_BIT);
+        VkSampler sampler = CreateSampler(m_device->handle);
+
+        // 4. Сохранение в кэш
+        m_textureCache[guid] = {image, imageMemory, imageView, sampler};
+    }
+
+    Wudgine::Asset::Texture::TextureId VulkanTextureManager::CreateRuntimeTexture(int width, int height, const std::string &prefix) {
+        // 1. Создаем GUID
+        auto guid = Wudgine::Asset::AssetGUID::Generate(prefix); // Добавь такой метод в GUID
+        Wudgine::Asset::Texture::TextureId id(guid);
+
+        // 2. Создаем сам ассет (как в твоем TextureAsset.hpp)
+        auto asset = std::make_shared<Wudgine::Asset::Texture::TextureAsset>(guid);
+        asset->format = Wudgine::Asset::Texture::TextureAsset::B8G8R8A8_UNORM; // Формат Ultralight
+
+        // 3. Регистрируем в глобальном реестре (чтобы другие системы его видели)
+        m_assetRegistry->Add(guid, asset);
+
+        // 4. СРАЗУ выделяем память в Вулкане (VkImage, VkDeviceMemory)
+        // Тебе нужно вызвать внутри своего менеджера те же функции,
+        // что вызываются при загрузке из файла, но с пустыми данными.
+        this->AllocateRuntimeResources(id, width, height, VK_FORMAT_B8G8R8A8_UNORM);
+
+        return id;
+    }
+
     void VulkanTextureManager::UpdateTextureBuffer(TextureId textureId,
                                                    const void *buffer,
                                                    int width,
                                                    int height) {
         _w();
+        std::cout << "Buffer first pixels: " << (int)((char*)buffer)[0] << std::endl;
+
+        if (width <= 0 || height <= 0 || buffer == nullptr) return;
 
         auto textureData = m_textureCache.find(textureId.GetGUID());
         if (textureData == m_textureCache.end()) {
             DEBUG::Error("Texture not found for updating: " + textureId.GetGUID().ToString());
             return;
+        }
+
+        if (textureData->second.width != width || textureData->second.height != height) {
+            // Тут нужно вызвать AllocateRuntimeResources заново для этого ID
+            AllocateRuntimeResources(textureId, width, height, VK_FORMAT_B8G8R8A8_UNORM);
+            textureData = m_textureCache.find(textureId.GetGUID());
         }
 
 //        auto textureFormat = VK_FORMAT_R8G8B8A8_SRGB;

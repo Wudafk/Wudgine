@@ -1,6 +1,6 @@
 #include "Wudgine.JSBridge/AsyncGit.h"
 #include "Wudgine.JSBridge/JSBridge.hpp"
-#include "Wudgine.Shell/WudgineShell.hpp"
+// #include "Wudgine.Shell/WudgineShell.hpp"
 #include <Ultralight/JavaScript.h>
 
 #include "ECS/Library/ECSStages.hpp"
@@ -9,7 +9,10 @@
 
 using namespace Wudgine::JSBridge;
 
-JSBridge::JSBridge(std::shared_ptr<Wudgine::Shell::WudgineShell> wudgineShell) : m_wudgineShell(wudgineShell) {
+// JSBridge::JSBridge(std::shared_ptr<Wudgine::Shell::WudgineShell> wudgineShell) : m_wudgineShell(wudgineShell) {
+// }
+
+JSBridge::JSBridge() {
 }
 
 JSValue GetArrayBufferFromJSValue(JSContextRef ctx, JSValueRef valueRef) {
@@ -140,8 +143,10 @@ void JSBridge::SetupView(RefPtr<View> view) {
     wudgineBridge["onAppReady"] = JSCallback([this](const JSObject &thisObject, const JSArgs &args) {
         // Set a flag on the C++ side when the JS app is ready
         // (You'll need to define a global flag somewhere in your C++ code)
-        m_wudgineShell->isAppReady = true;
-        DEBUG::Log("2 YES onAppReady m_wudgineShell->isAppReady = " + std::to_string(m_wudgineShell->isAppReady));
+
+        //TODO:: Нужна ли здесь зависимость на WudgineShell? Точно isAppReady необходимо? Вроде бы нет. Вроде бы это нужно было для проверки
+        // m_wudgineShell->isAppReady = true;
+        // DEBUG::Log("2 YES onAppReady m_wudgineShell->isAppReady = " + std::to_string(m_wudgineShell->isAppReady));
     });
 
     wudgineBridge["getNativeArrayBuffer"] = JSCallbackWithRetval(
@@ -222,7 +227,9 @@ void JSBridge::SetupView(RefPtr<View> view) {
 
     global["WudgineBridge"] = JSValue(wudgineBridge);
 
-    m_onSetupViewCallback(view);
+    if (m_onSetupViewCallback) {
+        m_onSetupViewCallback(view);
+    }
 
     API::RegisterGitAPI(view);
 }

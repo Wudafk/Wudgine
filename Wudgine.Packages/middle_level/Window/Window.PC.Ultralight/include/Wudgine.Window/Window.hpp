@@ -14,6 +14,10 @@ namespace Wudgine::Window {
         Window(int width, int height, const char* title);
         ~Window() override;
 
+
+        int GetWidth() override;
+        int GetHeight() override;
+
         void Show() override;
         void Hide() override;
         void PollEvents() override;

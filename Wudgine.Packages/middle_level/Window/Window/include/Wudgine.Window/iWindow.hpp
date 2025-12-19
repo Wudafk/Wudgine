@@ -15,13 +15,10 @@ public:
     virtual void SetInputHost(void* inputHost) = 0;
     virtual void SetFocus(bool focused) = 0;
 
-    int GetWidth() { return m_width;}
-    int GetHeight() { return m_height;}
-
+    virtual int GetWidth() = 0;
+    virtual int GetHeight() = 0;
 
 protected:
-    int m_width;
-    int m_height;
 
 #if defined(__APPLE__)
     void* m_app_;

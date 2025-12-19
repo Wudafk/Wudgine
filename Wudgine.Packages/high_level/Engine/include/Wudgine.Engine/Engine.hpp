@@ -1,6 +1,6 @@
 #pragma once
 
-#include "../../../ECS/include/ECS/World/WorldManager.hpp"
+#include "ECS/World/WorldManager.hpp"
 // #src "Network/ENetServerNetworkInterface.hpp"
 
 #include <memory>

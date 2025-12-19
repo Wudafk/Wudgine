@@ -3,6 +3,7 @@
 #include <Wudgine.Graphics/components/ViewportWebViewTarget.hpp>
 #include <Wudgine.Graphics/components/WebView.hpp>
 
+#include "Wudgine.Graphics/systems/WebViewSystem.hpp"
 #include "include/systems/CameraSystem.hpp"
 #include "include/systems/SpinSystem.hpp"
 #include "include/systems/CircularMotionSystem.hpp"
@@ -38,6 +39,7 @@ ultralight::JSValue ConvertStringsToJS(const std::vector<std::string> &cpp_strin
 int main(int argc, char *argv[]) {
     std::cout << "Hello World 2!" << std::endl;
     return Wudgine::Hull::WudgineHull::Run([]() {
+
         DEBUG::Info("0 hah this my log");
         auto diContainer = WudgineRuntime::GetDIContainer();
         DEBUG::Info("1 hah this my log");
@@ -146,26 +148,32 @@ int main(int argc, char *argv[]) {
         auto &circularMotionProcessComponent = entityManager.addComponent<Gameplay::CircularMotionProcessComponent>(
         cameraEntity);
 
+        // Viewports
+        // Viewport 1
+
     auto appViewportEntity = entityManager.createEntity();
-    auto viewport = entityManager.addComponent<Wudgine::Graphics::Viewport>(appViewportEntity, 0.5, 0.5, 0.5, 0.5);
+    auto viewport = entityManager.addComponent<Wudgine::Graphics::Viewport>(appViewportEntity, 0, 0, 1, 1);
     entityManager.addComponent<Wudgine::Graphics::ViewportCameraTarget>(appViewportEntity, cameraEntity);
 
         auto mainWebViewEntity = entityManager.createEntity();
-        entityManager.addComponent<Wudgine::Graphics::WebView>(mainWebViewEntity, "qwe");
+        auto& webView = entityManager.addComponent<Wudgine::Graphics::WebView>(mainWebViewEntity, "http://localhost:3000");
+
+
+        // Viewport 2
 
         auto appViewportEntity2 = entityManager.createEntity();
-        auto viewport2 = entityManager.addComponent<Wudgine::Graphics::Viewport>(appViewportEntity2, 0, 0, 0.5, 0.5);
+        auto& viewport2 = entityManager.addComponent<Wudgine::Graphics::Viewport>(appViewportEntity2, 0.25, 0.25, 0.5, .5);
+        viewport2.zIndex = 1;
         entityManager.addComponent<Wudgine::Graphics::ViewportCameraTarget>(appViewportEntity2, cameraEntity);
         entityManager.addComponent<Wudgine::Graphics::ViewportWebViewTarget>(appViewportEntity2, mainWebViewEntity);
 
-
-
         //===
 
 
 
         //===
 
+        // systemManager.RegisterSystem<Wudgine::Graphics::WebViewSystem>();
         systemManager.RegisterSystem<Wudgine::Graphics::CameraSystem>();
         systemManager.RegisterSystem<Wudgine::Graphics::SpinSystem>();
         systemManager.RegisterSystem<Wudgine::Graphics::CircularMotionSystem>();
@@ -207,8 +215,18 @@ int main(int argc, char *argv[]) {
 
         std::cout << "Last CHECK!!: (2)" << std::endl;
 
+        _w();
+        // auto jsBridge = Wu::DI::DIContainer::GetShared()->get<Wudgine::JSBridge::JSBridge>();
 
-        auto jsBridge = Wu::DI::DIContainer::GetShared()->get<Wudgine::JSBridge::JSBridge>();
+        auto webViewSystem = systemManager.getSystem<Wudgine::Graphics::WebViewSystem>();
+        std::cout << "Last CHECK!!: (2-1)" << std::endl;
+
+        auto* webViewImpl = webViewSystem->GetImpl(mainWebViewEntity, appWorld->getEntityManager());
+        std::cout << "Last CHECK!!: (2-2)" << std::endl;
+
+        auto jsBridge = webViewImpl->GetJSBridge();
+        std::cout << "Last CHECK!!: (2-3)" << std::endl;
+
         jsBridge->SetAppJsObject([jsBridge](auto view) {
             JSObject global = JSGlobalObject();
 
@@ -306,5 +324,7 @@ int main(int argc, char *argv[]) {
 
             std::cout << "Last CHECK!!: (333)" << std::endl;
         });
+
+        std::cout << "Last CHECK!!: (3123)" << std::endl;
     });
 }

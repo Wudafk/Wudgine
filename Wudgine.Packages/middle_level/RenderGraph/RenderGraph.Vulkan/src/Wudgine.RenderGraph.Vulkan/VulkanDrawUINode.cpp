@@ -28,8 +28,6 @@ VulkanDrawUINode::VulkanDrawUINode(Asset::AssetGUID textureGuid, const Math::mat
     };
 }
 
-
-
 void VulkanDrawUINode::Execute(const RenderGraphContext& context) {
     auto* vkCommandBuffer = static_cast<VkCommandBuffer*>(context.commandBuffer);
 
@@ -65,12 +63,25 @@ void VulkanDrawUINode::Execute(const RenderGraphContext& context) {
     // чтобы он принимал VkBuffer, а не UniformBufferObject.
 
     auto isUI = true;
-    VkDescriptorSet descriptorSet = materialManager->AllocateAndUpdateDescriptorSet(
+    VkDescriptorSet descriptorSet;
+    if (m_useDynamicTexture) {
+        // Если установлена динамическая текстура (WebView), передаем её ID
+        descriptorSet = materialManager->AllocateAndUpdateDescriptorSet(
+            uiMaterialId,
+            context.currentFrame,
+            uiUboBuffer,
+            isUI,
+            m_dynamicTextureId // <--- Передаем ID текстуры WebView
+        );
+    } else {
+        // Иначе используем стандартную логику (по GUID или дефолтную)
+        descriptorSet = materialManager->AllocateAndUpdateDescriptorSet(
             uiMaterialId,
             context.currentFrame,
             uiUboBuffer,
             isUI
-    );
+        );
+    }
 
     // 5. Привязываем пайплайн UI
     vkCmdBindPipeline(*vkCommandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, materialResources.pipeline);

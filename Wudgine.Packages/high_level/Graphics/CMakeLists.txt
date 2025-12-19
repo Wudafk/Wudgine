@@ -5,5 +5,5 @@ Library(Graphics default
         ./include
         PRIVATE_LINK_LIBS
         PUBLIC_LINK_LIBS
-        w:ECS w:Render w:RenderGraph w:Gameplay
+        w:ECS w:Render w:RenderGraph w:Gameplay w:UI w:Window
 )

@@ -13,7 +13,6 @@
 #include "Wudgine.RenderGraph/RenderGraphNode.hpp"
 
 namespace Wudgine::Graphics {
-    struct WebView;
     struct Viewport;
 }
 
@@ -51,7 +50,7 @@ namespace Wudgine::RenderGraph::Vulkan {
         void ExecuteViewportRender(
             const Wudgine::Graphics::Viewport& p_viewport,
             const ECS::Camera* camera,
-            const Wudgine::Graphics::WebView* webView
+            const Wudgine::Asset::Texture::TextureId webViewTextureId
         ) override;
 
         void RenderFrame(const ECS::Camera &camera, const Graphics::Viewport& viewportRect) override;

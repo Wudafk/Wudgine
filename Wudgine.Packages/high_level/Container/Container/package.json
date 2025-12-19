@@ -3,7 +3,8 @@
   "version": "1.0.0",
   "dependencies": {
     "com.wudgine.render": "1.0.0",
-    "com.wudgine.rendergraph": "1.0.0"
+    "com.wudgine.rendergraph": "1.0.0",
+    "com.wudgine.window": "1.0.0"
   },
   "link_libraries": [
     "w:Container"

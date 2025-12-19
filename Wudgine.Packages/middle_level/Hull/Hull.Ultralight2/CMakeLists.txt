@@ -11,4 +11,6 @@ Library(Hull default
         w:Window.PC.Ultralight
         w:Shell
         w:JSBridge.Ultralight
+        w:UI
+        w:Graphics
 )

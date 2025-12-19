@@ -80,7 +80,7 @@ namespace ECS {
                 auto systemInstance = _systemInstancesNew[i];
                 if (systemInstance->isEnabled()) {
         // DEBUG::Log("[CHECK]: iBaseSystemGroup::PreSystemUpdate 2 systemInstance.name = " + systemInstance->getName());
-
+                    std::cout << "systemInstance = " << systemInstance << std::endl;
                     auto delegate = _updateDelegatesNew[i];
         // DEBUG::Log("[CHECK]: iBaseSystemGroup::PreSystemUpdate 3");
 

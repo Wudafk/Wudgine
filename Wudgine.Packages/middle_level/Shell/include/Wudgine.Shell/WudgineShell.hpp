@@ -57,6 +57,14 @@ namespace Wudgine::Shell {
             return false;
         }
 
+        std::shared_ptr<iWindow> GetWindowPtr() override {
+            return m_window;
+        }
+
+        iWindow *GetWindow() override {
+            return m_window.get();
+        }
+
         iRenderer *GetRenderer() override {
             return m_renderer.get();
         }

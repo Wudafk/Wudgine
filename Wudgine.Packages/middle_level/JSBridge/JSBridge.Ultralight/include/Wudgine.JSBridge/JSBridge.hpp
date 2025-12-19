@@ -177,7 +177,8 @@ namespace Wudgine::JSBridge {
     class JSBridge {
     public:
 
-        JSBridge(std::shared_ptr<Wudgine::Shell::WudgineShell> wudgineShell);
+        JSBridge();
+        // JSBridge(std::shared_ptr<Wudgine::Shell::WudgineShell> wudgineShell);
 
         void SetEntityManager(std::shared_ptr<ECS::EntityManager> entityManager) {
             m_entityManager = entityManager;

@@ -222,6 +222,12 @@ public:
         container->Register(qwe);
 
         m_world->getContainer()->Register(m_containerContext->GetRenderGraphPtr());
+        auto textureManager = m_containerContext->GetRendererPtr()->getDIContainer()->get<iTextureManager>();
+        m_world->getContainer()->Register(textureManager);
+
+        auto window = m_containerContext->GetWindowPtr();
+        m_world->getContainer()->Register(window);
+
 
         m_gameLoopSystem = std::make_unique<GameLoopSystem>(m_world);
 

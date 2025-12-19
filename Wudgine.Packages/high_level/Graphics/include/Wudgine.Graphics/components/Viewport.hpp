@@ -13,6 +13,7 @@ namespace Wudgine::Graphics {
         float width = 1.0f;
         float height = 1.0f;
         bool side = false;
+        int zIndex = 0;
 
         Viewport(float p_x = 0.0f,
                  float p_y = 0.0f,

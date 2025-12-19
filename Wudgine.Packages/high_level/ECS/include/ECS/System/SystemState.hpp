@@ -1,5 +1,6 @@
 #pragma once
 
+#include "SystemManager.hpp"
 #include "DI/DIContainer.hpp"
 // #include "ECS/EntityManager.hpp"
 // #include "ECS/systems/DynamicBufferSystem.hpp"
@@ -19,11 +20,11 @@ namespace ECS {
         size_t lastSystemVersion;
 //        bool enabled;
         Wu::DI::DIContainer &container;
-//        Core::World &world;
+        // ECS::World &world;
         ECS::EntityManager &entityManager;
         ECS::DynamicBufferSystem &dynamicBufferSystem;
         ECS::EntityCommandBufferSystem &entityCommandBufferSystem;
-//        ECS::SystemManager &systemManager;
+        ECS::SystemManager &systemManager;
 
         std::shared_ptr<ECS::EntityManager> entityManagerPtr;
 

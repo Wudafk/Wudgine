@@ -124,7 +124,7 @@ namespace ECS {
         // }
 
         template<typename TSystem>
-        std::shared_ptr<TSystem> &getSystem() {
+        std::shared_ptr<TSystem> getSystem() {
             auto typeId = std::type_index(typeid(TSystem));
             auto it = _registeredSystems.find(typeId);
 

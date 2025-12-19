@@ -1,5 +1,6 @@
 #pragma once
 
+#include <iomanip>
 #include <vector>
 
 // C++: Структура для хранения распарсенных данных из JSON/JS

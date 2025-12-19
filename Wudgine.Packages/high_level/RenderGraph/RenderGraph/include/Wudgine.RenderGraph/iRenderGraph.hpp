@@ -1,11 +1,12 @@
 #pragma once
 
+#include <Wudgine.Asset.Texture/Types/TextureAsset.hpp>
+
 #include "ECS/components/Camera.hpp"
 #include "Wudgine.Render/Renderable.hpp"
 #include "Wudgine.Render/UIRenderable.hpp"
 
 namespace Wudgine::Graphics {
-    struct WebView;
     struct Viewport;
 }
 
@@ -28,7 +29,7 @@ namespace Wudgine::RenderGraph {
         virtual void ExecuteViewportRender(
             const Wudgine::Graphics::Viewport& p_viewport,
             const ECS::Camera* camera,
-            const Wudgine::Graphics::WebView* webView
+            const Wudgine::Asset::Texture::TextureId webViewTextureId
         ) = 0;
 
 

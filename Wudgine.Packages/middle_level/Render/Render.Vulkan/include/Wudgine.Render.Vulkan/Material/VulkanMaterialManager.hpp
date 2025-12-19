@@ -77,6 +77,14 @@ namespace Wudgine::Render::Vulkan {
                 VkBuffer uboBuffer,
                 bool isUI = false);
 
+        VkDescriptorSet AllocateAndUpdateDescriptorSet(
+            MaterialId materialId,
+            uint32_t currentFrame,
+            VkBuffer uboBuffer,
+            bool isUI,
+            Wudgine::Asset::Texture::TextureId externalTextureId // Добавляем этот параметр
+        );
+
     private:
         std::unordered_map<AssetGUID, VulkanMaterialResources> m_materials;
         std::vector<std::vector<VkDescriptorSet>> m_allocatedDescriptorSets;

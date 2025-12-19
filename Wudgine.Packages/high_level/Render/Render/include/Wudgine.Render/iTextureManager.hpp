@@ -13,6 +13,7 @@ namespace Wudgine::Render {
         virtual void UpdateTextureBuffer(Wudgine::Asset::Texture::TextureId textureId, const void *buffer, int width,
                                          int height) = 0;
 
+        virtual Wudgine::Asset::Texture::TextureId CreateRuntimeTexture(int width, int height, const std::string & prefix = "runtime") = 0;
     };
 
 }

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Wudgine.Asset.Texture/Types/TextureAsset.hpp"
 #include "Wudgine.RenderGraph/RenderGraphNode.hpp"
 #include "Wudgine.RenderGraph/RenderGraphContext.hpp"
 #include "Wudgine.Asset/AssetGUID.hpp"
@@ -18,8 +19,17 @@ namespace Wudgine::RenderGraph::Vulkan {
         [[nodiscard]] const std::vector<RenderGraphResource>& GetInputResources() const override;
         [[nodiscard]] const std::vector<RenderGraphResource>& GetOutputResources() const override;
 
+        // Метод для подмены текстуры на лету
+        void SetDynamicTexture(Wudgine::Asset::Texture::TextureId textureId) {
+            m_dynamicTextureId = textureId;
+            m_useDynamicTexture = true;
+        }
+
     private:
         Asset::AssetGUID m_textureGuid;
+        Wudgine::Asset::Texture::TextureId m_dynamicTextureId; // Храним динамический ID
+        bool m_useDynamicTexture = false; // Флаг использования
+
         Math::mat4 m_transform;
 
         // Входные и выходные ресурсы для графа

@@ -57,6 +57,7 @@ namespace ECS {
             .dynamicBufferSystem = *(dynamicBufferSystem),
             .entityCommandBufferSystem = *(entityCommandBufferSystem),
             .entityManagerPtr = entityManager,
+            .systemManager = *systemManager
         };
         return systemState;
     }

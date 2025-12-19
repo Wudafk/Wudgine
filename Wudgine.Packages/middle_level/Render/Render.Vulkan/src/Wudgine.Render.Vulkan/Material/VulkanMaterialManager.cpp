@@ -427,6 +427,7 @@ VkDescriptorSet VulkanMaterialManager::AllocateAndUpdateDescriptorSet(
         imageInfo.sampler = m_textureManager->GetSampler(textureId);
         imageInfos.push_back(imageInfo);
 
+
         VkWriteDescriptorSet textureWrite{};
         textureWrite.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
         textureWrite.dstSet = descriptorSet;
@@ -437,6 +438,81 @@ VkDescriptorSet VulkanMaterialManager::AllocateAndUpdateDescriptorSet(
         textureWrite.pImageInfo = &imageInfos.back(); // Указываем на последнюю добавленную информацию
         descriptorWrites.push_back(textureWrite);
     }
+
+    // Выполняем запись
+    vkUpdateDescriptorSets(m_device->handle, static_cast<uint32_t>(descriptorWrites.size()), descriptorWrites.data(), 0, nullptr);
+
+    return descriptorSet;
+}
+
+VkDescriptorSet VulkanMaterialManager::AllocateAndUpdateDescriptorSet(
+    MaterialId materialId,
+    uint32_t currentFrame,
+    VkBuffer uboBuffer,
+    bool isUI,
+    Wudgine::Asset::Texture::TextureId externalTextureId // Добавляем этот параметр
+) {
+
+    // 1. Получаем пул для текущего кадра
+    VkDescriptorPool currentFramePool = m_descriptorPoolManager->GetPool(currentFrame);
+
+    // 2. Выделяем новый дескриптор-сет
+    const auto& materialResources = GetMaterialResources(materialId);
+    VkDescriptorSet descriptorSet;
+    VkDescriptorSetAllocateInfo allocInfo{};
+    allocInfo.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO;
+    allocInfo.descriptorPool = currentFramePool;
+    allocInfo.descriptorSetCount = 1;
+    allocInfo.pSetLayouts = &materialResources.descriptorSetLayout;
+
+    if (vkAllocateDescriptorSets(m_device->handle, &allocInfo, &descriptorSet) != VK_SUCCESS) {
+        throw std::runtime_error("Failed to allocate descriptor set!");
+    }
+
+    // 3. Обновляем его данными
+    std::vector<VkWriteDescriptorSet> descriptorWrites;
+    std::vector<VkDescriptorImageInfo> imageInfos;
+
+    // A. Обновление UBO
+    VkDescriptorBufferInfo bufferInfo{};
+    bufferInfo.buffer = uboBuffer;//m_bufferManager->GetUboBuffer(currentFrame);
+    bufferInfo.offset = 0;
+    bufferInfo.range = sizeof(UniformBufferObject);
+
+    VkWriteDescriptorSet uboWrite{};
+    uboWrite.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
+    uboWrite.dstSet = descriptorSet;
+    uboWrite.dstBinding = 0;
+    uboWrite.dstArrayElement = 0;
+    if (isUI) {
+        uboWrite.descriptorType = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER;
+    } else {
+        uboWrite.descriptorType = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER_DYNAMIC;
+    }
+    uboWrite.descriptorCount = 1;
+    uboWrite.pBufferInfo = &bufferInfo;
+    descriptorWrites.push_back(uboWrite);
+
+    // B. Обновление текстур
+    // ✅ ИСПРАВЛЕНИЕ: Используем цикл для обработки всех текстур в материале
+    uint32_t bindingIndex = 1; // Начинаем с биндинга 1
+
+        VkDescriptorImageInfo imageInfo{};
+        imageInfo.imageLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+        imageInfo.imageView = m_textureManager->GetImageView(externalTextureId);
+        imageInfo.sampler = m_textureManager->GetSampler(externalTextureId);
+        imageInfos.push_back(imageInfo);
+
+
+        VkWriteDescriptorSet textureWrite{};
+        textureWrite.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
+        textureWrite.dstSet = descriptorSet;
+        textureWrite.dstBinding = bindingIndex++;
+        textureWrite.dstArrayElement = 0;
+        textureWrite.descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
+        textureWrite.descriptorCount = 1;
+        textureWrite.pImageInfo = &imageInfos.back(); // Указываем на последнюю добавленную информацию
+        descriptorWrites.push_back(textureWrite);
 
     // Выполняем запись
     vkUpdateDescriptorSets(m_device->handle, static_cast<uint32_t>(descriptorWrites.size()), descriptorWrites.data(), 0, nullptr);

@@ -26,6 +26,7 @@ namespace Wudgine::Render::Vulkan {
         VkSampler sampler;
         uint32_t width;
         uint32_t height;
+        VkFormat format;
     };
 
     class VulkanTextureManager : public Wudgine::Render::iTextureManager {
@@ -63,6 +64,8 @@ namespace Wudgine::Render::Vulkan {
                                  int width,
                                  int height) override;
 
+        Wudgine::Asset::Texture::TextureId CreateRuntimeTexture(int width, int height, const std::string & prefix = "runtime") override;
+
         // Вспомогательные методы для создания ресурсов
         void CreateImage(uint32_t width, uint32_t height, VkFormat format, VkImageTiling tiling,
                          VkImageUsageFlags usage, VkMemoryPropertyFlags properties, VkImage &image,
@@ -93,6 +96,8 @@ namespace Wudgine::Render::Vulkan {
 
         // Кэш для хранения загруженных текстур
         std::unordered_map<AssetGUID, TextureData> m_textureCache;
+
+        void AllocateRuntimeResources(TextureId id, uint32_t width, uint32_t height, VkFormat format);
     };
 
 

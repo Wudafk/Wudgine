@@ -1,5 +1,6 @@
 #pragma once
 
+#include <atomic>
 #include <string>
 #include <functional>
 #include <cstdint>
@@ -18,6 +19,18 @@ public:
     bool operator<(const AssetGUID&) const;   // Для сортировки
 
     static AssetGUID FromPath(const std::string& path); // Хэш пути → GUID
+
+    // Метод для генерации уникального идентификатора в рантайме
+    static AssetGUID Generate(const std::string& prefix = "runtime") {
+        static std::atomic<uint64_t> s_counter{0};
+        // Создаем строку вида "runtime://1", "runtime://2" и т.д.
+        // Префикс :// гарантирует, что это не будет похоже на обычный путь к файлу
+        std::string virtualPath = prefix + "://" + std::to_string(++s_counter);
+        return AssetGUID(virtualPath);
+    }
+
+    // Понадобится для проверок
+    bool isEmpty() const { return value.empty(); }
 
     // Оператор приведения типа
     operator std::string() const {

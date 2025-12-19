@@ -1,6 +1,7 @@
 #include "Wudgine.Shell/WudgineShell.hpp"
 
 #include "Wudgine.Render.Vulkan/VulkanRenderer.hpp"
+#include "Wudgine.Render.Vulkan/Texture/VulkanTextureManager.hpp"
 #include "Wudgine.RenderGraph.Vulkan/VulkanRenderGraph.hpp"
 
 #if BUILD_EDITOR
@@ -49,6 +50,7 @@ void *WudgineShell::InitializeAndGetNativeHandle(Wudgine::Shell::CreateNativeWin
     m_diContainer->Register<Wudgine::Asset::AssetRegistry>(Wudgine::Asset::AssetRegistry::GetShared());
     m_renderer = Wudgine::Render::Vulkan::VulkanRenderer::Create(m_diContainer, VulkanWindowParams{std::dynamic_pointer_cast<iVulkanWindow>(m_window), (int)width, (int)height});
     m_renderGraph = m_diContainer->Register<Wudgine::RenderGraph::Vulkan::VulkanRenderGraph>(m_diContainer->ResolveAndConstruct<Wudgine::RenderGraph::Vulkan::VulkanRenderGraph>());
+    // Wu::DI::DIContainer::GetShared()->Register<iTextureManager>(m_diContainer->get<VulkanTextureManager>());
     // m_render = m_diContainer->Register<Wudgine::RenderGraph::Vulkan::RenderOrchestrator>(m_diContainer->ResolveAndConstruct<Wudgine::RenderGraph::Vulkan::RenderOrchestrator>());
 
 

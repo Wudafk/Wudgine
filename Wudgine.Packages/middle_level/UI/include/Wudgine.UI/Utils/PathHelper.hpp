@@ -2,7 +2,7 @@
 
 #include <string>
 #include <filesystem>
-#include "Wudgine.Utils/PathHelper.hpp"
+#include "Utils/PathHelper.hpp"
 
 namespace Wudgine::UI::Utils {
 
@@ -10,7 +10,7 @@ namespace Wudgine::UI::Utils {
     public:
         static std::string DetermineStartUrl() {
             namespace fs = std::filesystem;
-            std::string exePathStr = Wudgine::Utils::GetExecutablePath();
+            std::string exePathStr = Wudgine::Utils::PathHelper::GetExecutablePath();
             if (exePathStr.empty()) return "http://localhost:3000";
 
             fs::path exePath = fs::path(exePathStr);

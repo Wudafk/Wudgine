@@ -7,7 +7,9 @@
     "com.wudgine.window": "1.0.0",
     "com.wudgine.window.pc.ultralight": "1.0.0",
     "com.wudgine.shell": "1.0.0",
-    "com.wudgine.jsbridge.ultralight": "1.0.0"
+    "com.wudgine.jsbridge.ultralight": "1.0.0",
+    "com.wudgine.ui": "1.0.0",
+    "com.wudgine.graphics": "1.0.0"
   },
   "link_libraries": [
     "w:Hull"

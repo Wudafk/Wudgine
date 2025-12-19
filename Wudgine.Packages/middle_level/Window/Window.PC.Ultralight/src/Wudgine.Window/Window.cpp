@@ -350,3 +350,18 @@ void Wudgine::Window::Window::SetFocus(bool focused) {
         }
     }
 }
+
+
+int Wudgine::Window::Window::GetWidth() {
+    int width;
+    int height;
+    glfwGetFramebufferSize(m_glfwWindow, &width, &height);
+    return width;
+}
+
+int Wudgine::Window::Window::GetHeight() {
+    int width;
+    int height;
+    glfwGetFramebufferSize(m_glfwWindow, &width, &height);
+    return height;
+}

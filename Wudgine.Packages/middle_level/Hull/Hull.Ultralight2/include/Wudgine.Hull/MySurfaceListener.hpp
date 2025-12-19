@@ -26,7 +26,7 @@ public:
 
 
             // 3. Передаем буфер в вашу функцию Vulkan
-            m_wudgineShell->UpdateCefTexture(buffer, width, height);
+            // m_wudgineShell->UpdateCefTexture(buffer, width, height);
 
 //            if (m_textureManager) {
 //                m_textureManager->UpdateTextureBuffer(m_textureId, buffer, width, height);

@@ -252,7 +252,7 @@ void VulkanMaterialManager::PrepareBuiltinAssets() {
 std::shared_ptr<Material::MaterialAsset> VulkanMaterialManager::CreateMaterialForTexture(TextureId textureId, const std::string &prefix) {
     // Явно указываем пути к файлам для встроенных шейдеров
     std::string uiVertShaderPath = "/Users/novaeiz/MyFolder/OLD/GameDev/Godot4Games/WudgineHull/modules/Wudgine/demo/shaders/ui.vert.spv";
-    std::string uiFragShaderPath = "/Users/novaeiz/MyFolder/OLD/GameDev/Godot4Games/WudgineHull/modules/Wudgine/demo/shaders/ui.frag.spv";
+    std::string uiFragShaderPath = "/Users/novaeiz/MyFolder/OLD/GameDev/Godot4Games/WudgineHull/modules/Wudgine/demo/shaders/ui.alpha.frag.spv";
     // std::string uiTexturePath = "/Users/novaeiz/MyFolder/OLD/GameDev/Godot4Games/WudgineHull/modules/Wudgine/demo/meshes/Cube/Cube_BaseColor2.png";
     DEBUG::Log("1 PrepareBuiltinAssets ");
 

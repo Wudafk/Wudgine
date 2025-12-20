@@ -42,6 +42,7 @@ void VulkanDrawUINode::Execute(const RenderGraphContext& context) {
     ubo.proj = context.orthographicProjectionMatrix; // Используем ортогональную проекцию из контекста
     ubo.view = glm::mat4(1.0f); // Для UI матрица вида всегда единичная
     ubo.model = m_transform; // Используем матрицу трансформации из конструктора
+    ubo.color = {1,1,1,0.5}; // Итоговая прозрачность: (Альфа цвета) * (Opacity компонента)
 
     // Получаем доступ к mapped-пsамяти нашего отдельного UI-буфера
     void* mappedMemory = bufferManager->GetUIMappedMemory(context.currentFrame);

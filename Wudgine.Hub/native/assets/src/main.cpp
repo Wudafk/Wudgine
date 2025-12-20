@@ -39,7 +39,6 @@ ultralight::JSValue ConvertStringsToJS(const std::vector<std::string> &cpp_strin
 int main(int argc, char *argv[]) {
     std::cout << "Hello World 2!" << std::endl;
     return Wudgine::Hull::WudgineHull::Run([]() {
-
         DEBUG::Info("0 hah this my log");
         auto diContainer = WudgineRuntime::GetDIContainer();
         DEBUG::Info("1 hah this my log");
@@ -146,43 +145,43 @@ int main(int argc, char *argv[]) {
         cameraCircularMotion.radius = 25;
         cameraCircularMotion.speed = 0.25;
         auto &circularMotionProcessComponent = entityManager.addComponent<Gameplay::CircularMotionProcessComponent>(
-        cameraEntity);
+            cameraEntity);
 
         // Viewports
         // Viewport 1
 
-    // auto appViewportEntity = entityManager.createEntity();
-    // auto viewport = entityManager.addComponent<Wudgine::Graphics::Viewport>(appViewportEntity, 0, 0, 1, 1);
-    // entityManager.addComponent<Wudgine::Graphics::ViewportCameraTarget>(appViewportEntity, cameraEntity);
-    //
-    //     auto mainWebViewEntity = entityManager.createEntity();
-    //     auto& webView = entityManager.addComponent<Wudgine::Graphics::WebView>(mainWebViewEntity, "https://google.com");
-    //
-    //
-    //     // Viewport 2
-    //
-    //     auto appViewportEntity2 = entityManager.createEntity();
-    //     auto& viewport2 = entityManager.addComponent<Wudgine::Graphics::Viewport>(appViewportEntity2, 0.25, 0.25, 0.5, .5);
-    //     viewport2.zIndex = 1;
-    //     entityManager.addComponent<Wudgine::Graphics::ViewportCameraTarget>(appViewportEntity2, cameraEntity);
-    //     entityManager.addComponent<Wudgine::Graphics::ViewportWebViewTarget>(appViewportEntity2, mainWebViewEntity);
+        // auto appViewportEntity = entityManager.createEntity();
+        // auto viewport = entityManager.addComponent<Wudgine::Graphics::Viewport>(appViewportEntity, 0, 0, 1, 1);
+        // entityManager.addComponent<Wudgine::Graphics::ViewportCameraTarget>(appViewportEntity, cameraEntity);
+        //
+        //     auto mainWebViewEntity = entityManager.createEntity();
+        //     auto& webView = entityManager.addComponent<Wudgine::Graphics::WebView>(mainWebViewEntity, "https://google.com");
+        //
+        //
+        //     // Viewport 2
+        //
+        //     auto appViewportEntity2 = entityManager.createEntity();
+        //     auto& viewport2 = entityManager.addComponent<Wudgine::Graphics::Viewport>(appViewportEntity2, 0.25, 0.25, 0.5, .5);
+        //     viewport2.zIndex = 1;
+        //     entityManager.addComponent<Wudgine::Graphics::ViewportCameraTarget>(appViewportEntity2, cameraEntity);
+        //     entityManager.addComponent<Wudgine::Graphics::ViewportWebViewTarget>(appViewportEntity2, mainWebViewEntity);
 
         {
             Entity appViewportEntity = entityManager.createEntity();
-            auto &viewport2 = entityManager.addComponent<Wudgine::Graphics::Viewport>(appViewportEntity, 0.25, 0.25, 0.5, .5);
+            auto &viewport2 = entityManager.addComponent<Wudgine::Graphics::Viewport>(
+                appViewportEntity, 0.25, 0.25, 0.5, .5);
             viewport2.zIndex = 1;
 
-                              auto mainWebViewEntity = entityManager.createEntity();
-                              entityManager.addComponent<Wudgine::Graphics::WebView>(mainWebViewEntity, "https://google.com");
+            auto mainWebViewEntity = entityManager.createEntity();
+            entityManager.addComponent<Wudgine::Graphics::WebView>(mainWebViewEntity, "https://google.com");
 
-                              entityManager.addComponent<Wudgine::Graphics::ViewportCameraTarget>(
-                              appViewportEntity, cameraEntity);
-                              entityManager.addComponent<Wudgine::Graphics::ViewportWebViewTarget>(
-                                  appViewportEntity, mainWebViewEntity);
+            entityManager.addComponent<Wudgine::Graphics::ViewportCameraTarget>(
+                appViewportEntity, cameraEntity);
+            entityManager.addComponent<Wudgine::Graphics::ViewportWebViewTarget>(
+                appViewportEntity, mainWebViewEntity);
         }
 
         //===
-
 
 
         //===

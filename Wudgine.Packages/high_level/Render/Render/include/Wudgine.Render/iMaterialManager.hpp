@@ -12,8 +12,6 @@ namespace Wudgine::Render {
 
         virtual void PrepareMaterial(std::shared_ptr<const Wudgine::Asset::Material::MaterialAsset> material, bool isUI = false) = 0;
         virtual Wudgine::Asset::Material::MaterialId GetOrCreateUIMaterial() = 0;
-        // virtual Wudgine::Asset::Material::MaterialId GetOrCreateCompositeMaterial() = 0;
-//        virtual MaterialId CreateMaterial(const std::string &vertShaderPath, const std::string &fragShaderPath) = 0;
     };
 
 }

@@ -56,10 +56,11 @@ namespace Wudgine::Render::Vulkan {
 
         DEBUG::Log("1 [PrepareTexture] = " + textureAsset->getId().GetGUID().ToString());
 
-        auto textureFormat = VK_FORMAT_R8G8B8A8_SRGB;
-        if (textureAsset->format == Asset::Texture::TextureAsset::B8G8R8A8_UNORM) {
-            textureFormat = VK_FORMAT_B8G8R8A8_UNORM;//VK_FORMAT_B8G8R8A8_UNORM;
-        }
+        // auto textureFormat = VK_FORMAT_R8G8B8A8_SRGB;
+        // if (textureAsset->format == Asset::Texture::TextureAsset::B8G8R8A8_UNORM) {
+        //     textureFormat = VK_FORMAT_B8G8R8A8_UNORM;//VK_FORMAT_B8G8R8A8_UNORM;
+        // }
+        auto textureFormat = ConvertToVkFormat(textureAsset->format);
 
         auto guid = textureAsset->id.GetGUID();
         if (m_textureCache.find(guid) != m_textureCache.end()) {
@@ -214,7 +215,10 @@ namespace Wudgine::Render::Vulkan {
 
         // 2. Создаем сам ассет (как в твоем TextureAsset.hpp)
         auto asset = std::make_shared<Wudgine::Asset::Texture::TextureAsset>(guid);
+        // asset->format = Wudgine::Asset::Texture::TextureAsset::B8G8R8A8_UNORM; // Формат Ultralight
         asset->format = Wudgine::Asset::Texture::TextureAsset::B8G8R8A8_UNORM; // Формат Ultralight
+
+        auto textureFormat = ConvertToVkFormat(asset->format);
 
         // 3. Регистрируем в глобальном реестре (чтобы другие системы его видели)
         m_assetRegistry->Add(guid, asset);
@@ -222,7 +226,7 @@ namespace Wudgine::Render::Vulkan {
         // 4. СРАЗУ выделяем память в Вулкане (VkImage, VkDeviceMemory)
         // Тебе нужно вызвать внутри своего менеджера те же функции,
         // что вызываются при загрузке из файла, но с пустыми данными.
-        this->AllocateRuntimeResources(id, width, height, VK_FORMAT_B8G8R8A8_UNORM);
+        this->AllocateRuntimeResources(id, width, height, textureFormat);
 
         return id;
     }
@@ -242,6 +246,11 @@ namespace Wudgine::Render::Vulkan {
             return;
         }
 
+        auto textureAsset = m_assetRegistry->Get<TextureAsset>(textureId.GetGUID());
+
+        auto textureFormat = ConvertToVkFormat(textureAsset->format);
+        // auto textureFormat = VK_FORMAT_B8G8R8A8_UNORM;
+
         if (textureData->second.width != width || textureData->second.height != height) {
             // 1. Получаем старые данные
             auto& oldData = textureData->second;
@@ -253,7 +262,7 @@ namespace Wudgine::Render::Vulkan {
             vkFreeMemory(m_device->handle, oldData.imageMemory, nullptr);
 
             // 3. Теперь можно выделять новые
-            AllocateRuntimeResources(textureId, width, height, VK_FORMAT_B8G8R8A8_UNORM);
+            AllocateRuntimeResources(textureId, width, height, textureFormat);
             textureData = m_textureCache.find(textureId.GetGUID());
 
             // // Тут нужно вызвать AllocateRuntimeResources заново для этого ID
@@ -261,11 +270,10 @@ namespace Wudgine::Render::Vulkan {
             // textureData = m_textureCache.find(textureId.GetGUID());
         }
 
-//        auto textureFormat = VK_FORMAT_R8G8B8A8_SRGB;
-//        if (textureAsset->format == Asset::Texture::TextureAsset::B8G8R8A8_UNORM) {
-//            textureFormat = VK_FORMAT_B8G8R8A8_UNORM;
-//        }
-        auto textureFormat = VK_FORMAT_B8G8R8A8_UNORM;
+//         auto textureFormat = VK_FORMAT_R8G8B8A8_SRGB;
+//         if (textureAsset->format == Asset::Texture::TextureAsset::B8G8R8A8_UNORM) {
+//             textureFormat = VK_FORMAT_B8G8R8A8_UNORM;
+// //        }
         _w();
 
         // 1. Создаем промежуточный буфер (staging buffer)

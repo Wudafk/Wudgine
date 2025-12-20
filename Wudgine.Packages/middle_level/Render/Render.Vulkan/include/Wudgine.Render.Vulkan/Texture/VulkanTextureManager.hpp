@@ -100,6 +100,11 @@ namespace Wudgine::Render::Vulkan {
         std::unordered_map<AssetGUID, TextureData> m_textureCache;
 
         void AllocateRuntimeResources(TextureId id, uint32_t width, uint32_t height, VkFormat format);
+        VkFormat ConvertToVkFormat(Asset::Texture::TextureAsset::Format format);
+        Asset::Texture::TextureAsset::Format ConvertToLocalFormat(VkFormat vkFormat);
+
+
+
     };
 
 

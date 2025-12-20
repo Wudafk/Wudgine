@@ -12,8 +12,8 @@
 using namespace Wudgine::Render::Vulkan;
 using namespace Wudgine::RenderGraph::Vulkan;
 
-VulkanDrawUINode::VulkanDrawUINode(Asset::AssetGUID textureGuid, const Math::mat4& transform)
-        : m_textureGuid(textureGuid),
+VulkanDrawUINode::VulkanDrawUINode(Asset::Material::MaterialId materialId, const Math::mat4& transform)
+        : m_materialId(materialId),
           m_transform(transform) {
 
     // Входные ресурсы: текстура UI и UBO
@@ -53,7 +53,7 @@ void VulkanDrawUINode::Execute(const RenderGraphContext& context) {
     auto uiMeshId = meshManager->GetOrCreateUIMesh();
 
     // 2. Получаем ресурсы материала
-    auto materialResources = materialManager->GetMaterialResources(uiMaterialId);
+    auto materialResources = materialManager->GetMaterialResources(m_materialId);
 
     // 3. Получаем наш новый UI-буфер из менеджера буферов
     VkBuffer uiUboBuffer = bufferManager->GetUIUboBuffer(context.currentFrame);
@@ -62,26 +62,15 @@ void VulkanDrawUINode::Execute(const RenderGraphContext& context) {
     // ВАЖНО: вам нужно изменить сигнатуру VulkanMaterialManager::AllocateAndUpdateDescriptorSet
     // чтобы он принимал VkBuffer, а не UniformBufferObject.
 
+        // std::cout << "AssetGUID->Generated in UINode = " << m_materialId.GetGUID() << std::endl;
+
     auto isUI = true;
-    VkDescriptorSet descriptorSet;
-    if (m_useDynamicTexture) {
-        // Если установлена динамическая текстура (WebView), передаем её ID
-        descriptorSet = materialManager->AllocateAndUpdateDescriptorSet(
-            uiMaterialId,
-            context.currentFrame,
-            uiUboBuffer,
-            isUI,
-            m_dynamicTextureId // <--- Передаем ID текстуры WebView
-        );
-    } else {
-        // Иначе используем стандартную логику (по GUID или дефолтную)
-        descriptorSet = materialManager->AllocateAndUpdateDescriptorSet(
-            uiMaterialId,
-            context.currentFrame,
-            uiUboBuffer,
-            isUI
-        );
-    }
+    VkDescriptorSet descriptorSet = materialManager->AllocateAndUpdateDescriptorSet(
+        m_materialId,
+        context.currentFrame,
+        uiUboBuffer,
+        isUI
+    );
 
     // 5. Привязываем пайплайн UI
     vkCmdBindPipeline(*vkCommandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, materialResources.pipeline);

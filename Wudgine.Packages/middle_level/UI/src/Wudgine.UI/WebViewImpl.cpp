@@ -52,23 +52,25 @@ namespace Wudgine::UI {
         m_renderer = nullptr;
     }
 
-    void WebViewImpl::Initialize(std::shared_ptr<ECS::EntityManager> entityManager, std::shared_ptr<Render::iTextureManager> textureManager) {
+    void WebViewImpl::Initialize(std::shared_ptr<ECS::EntityManager> entityManager, std::shared_ptr<Render::iTextureManager> textureManager, std::shared_ptr<Render::iMaterialManager> materialManager) {
         if (m_initialized) return;
 
         m_textureManager = textureManager;
+        m_materialManager = materialManager;
 
         auto startWidth = 1280;
         auto startHeight = 720;
 
         std::string texturePath = "dynamic://webview_" + std::to_string(reinterpret_cast<uintptr_t>(this));
         m_webViewTextureId = m_textureManager->CreateRuntimeTexture(startWidth, startHeight, texturePath);
-
+        auto materialAsset = m_materialManager->CreateMaterialForTexture(m_webViewTextureId);;
+        m_webViewMaterialId = materialAsset->id;
         auto uiEntity = entityManager->createEntity();
 
         std::cout << "WebViewImpl Init -> m_webViewTextureId.GetGUID() = " << m_webViewTextureId.GetGUID() << std::endl;
 
         entityManager->addComponent<Render::UIRenderable>(uiEntity,
-                                                          m_webViewTextureId.GetGUID(),
+                                                          m_webViewMaterialId,
                                                           Math::vec2(0.5f, 0.5f),
                                                           Math::vec2(1.0f, 1.0f),
                                                           Math::vec4(1.0f, 1.0f, 1.0f, 0.5f),

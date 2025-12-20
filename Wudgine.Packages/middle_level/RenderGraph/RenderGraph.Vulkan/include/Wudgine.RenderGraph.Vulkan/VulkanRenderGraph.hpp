@@ -50,7 +50,7 @@ namespace Wudgine::RenderGraph::Vulkan {
         void ExecuteViewportRender(
             const Wudgine::Graphics::Viewport& p_viewport,
             const ECS::Camera* camera,
-            const Wudgine::Asset::Texture::TextureId webViewTextureId
+            const Wudgine::Asset::Material::MaterialId webViewMaterialId
         ) override;
 
         void RenderFrame(const ECS::Camera &camera, const Graphics::Viewport& viewportRect) override;

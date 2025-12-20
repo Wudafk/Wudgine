@@ -72,7 +72,7 @@ namespace Wudgine::Graphics {
                 }
 
                 // 2. Ищем WebView для этого вьюпорта
-                Texture::TextureId webViewTextureId;
+                Material::MaterialId webViewMaterialId;
 
                 if (systemState.entityManager.hasComponent<ViewportWebViewTarget>(viewportEntity)) {
                     auto target = systemState.entityManager.getComponent<ViewportWebViewTarget>(viewportEntity);
@@ -95,7 +95,7 @@ namespace Wudgine::Graphics {
 
                         impl->SyncTexture();
 
-                        webViewTextureId = impl->GetTextureId();
+                        webViewMaterialId = impl->GetMaterialId();
                     }
                 }
 
@@ -113,7 +113,7 @@ namespace Wudgine::Graphics {
                 }
 
                 // Рендерим камеру в указанную область
-                m_render->ExecuteViewportRender(viewport, camera, webViewTextureId);
+                m_render->ExecuteViewportRender(viewport, camera, webViewMaterialId);
             }
         }
 

@@ -62,7 +62,7 @@ VulkanMaterialManager::~VulkanMaterialManager() {
 }
 
 
-PipelineConfiguration VulkanMaterialManager::GetPipelineConfiguration(const MaterialAsset &materialAsset) const {
+PipelineConfiguration VulkanMaterialManager::GetPipelineConfiguration(const MaterialAsset &materialAsset, bool isUI) const {
     _w();
 
     DEBUG::Log("[1:GetPipelineConfiguration]");
@@ -81,7 +81,7 @@ PipelineConfiguration VulkanMaterialManager::GetPipelineConfiguration(const Mate
     pipelineConfig.vertShaderGUID = materialAsset.vertShader->getId().GetGUID();
     pipelineConfig.fragShaderGUID = materialAsset.fragShader->getId().GetGUID();
 
-    if (materialAsset.getId().GetGUID() == UI_MATERIAL_GUID) {
+    if (isUI) {
         pipelineConfig.isUI = true;
         pipelineConfig.depthTestEnable = false;
         pipelineConfig.depthWriteEnable = false;
@@ -100,11 +100,11 @@ PipelineConfiguration VulkanMaterialManager::GetPipelineConfiguration(const Mate
         pipelineConfig.alphaBlending = false;
     }
     DEBUG::Log("[2:GetPipelineConfiguration]");
-
+    DEBUG::Log("Configuring pipeline for material. AlphaMode: " + std::to_string((int)materialAsset.alphaMode));
     return pipelineConfig;
 }
 
-void VulkanMaterialManager::PrepareMaterial(std::shared_ptr<const MaterialAsset> materialAsset) {
+void VulkanMaterialManager::PrepareMaterial(std::shared_ptr<const MaterialAsset> materialAsset, bool isUI) {
     if (m_materials.count(materialAsset->getId().GetGUID())) {
         return; // Ресурсы для этого материала уже существуют
     }
@@ -160,7 +160,7 @@ void VulkanMaterialManager::PrepareMaterial(std::shared_ptr<const MaterialAsset>
 
 
     // 3. Создание Graphics Pipeline
-    PipelineConfiguration pipelineConfig = GetPipelineConfiguration(*materialAsset);
+    PipelineConfiguration pipelineConfig = GetPipelineConfiguration(*materialAsset, isUI);
 
     // PipelineManager::getPipeline() позаботится о кэшировании
     newResources.pipeline = m_pipelineManager->getPipeline(pipelineConfig, newResources.pipelineLayout);
@@ -243,9 +243,55 @@ void VulkanMaterialManager::PrepareBuiltinAssets() {
     DEBUG::Log("3 PrepareBuiltinAssets ");
 
     // Подготавливаем Vulkan-ресурсы для этого материала.
-    PrepareMaterial(material);
+    PrepareMaterial(material, true);
     DEBUG::Log("4 PrepareBuiltinAssets ");
 
+}
+
+
+std::shared_ptr<Material::MaterialAsset> VulkanMaterialManager::CreateMaterialForTexture(TextureId textureId, const std::string &prefix) {
+    // Явно указываем пути к файлам для встроенных шейдеров
+    std::string uiVertShaderPath = "/Users/novaeiz/MyFolder/OLD/GameDev/Godot4Games/WudgineHull/modules/Wudgine/demo/shaders/ui.vert.spv";
+    std::string uiFragShaderPath = "/Users/novaeiz/MyFolder/OLD/GameDev/Godot4Games/WudgineHull/modules/Wudgine/demo/shaders/ui.frag.spv";
+    // std::string uiTexturePath = "/Users/novaeiz/MyFolder/OLD/GameDev/Godot4Games/WudgineHull/modules/Wudgine/demo/meshes/Cube/Cube_BaseColor2.png";
+    DEBUG::Log("1 PrepareBuiltinAssets ");
+
+    // Загружаем шейдеры
+    auto uiVertShader = m_assetRegistry->GetOrLoad<ShaderAsset>(uiVertShaderPath);
+    DEBUG::Log("2 PrepareBuiltinAssets ");
+
+    auto uiFragShader = m_assetRegistry->GetOrLoad<ShaderAsset>(uiFragShaderPath);
+
+    // auto textureAssetInstance = TextureAsset(textureId.GetGUID());
+    // auto uiTexture = m_assetRegistry->Add<TextureAsset>(textureId.GetGUID(), std::move(textureAssetInstance));
+
+    auto uiTexture = m_assetRegistry->Get<TextureAsset>(textureId.GetGUID());
+    if (!uiTexture) {
+        auto textureAssetInstance = TextureAsset(textureId.GetGUID());
+        // textureAssetInstance.format = Asset::Texture::TextureAsset::B8G8R8A8_UNORM;
+        textureAssetInstance.format = Asset::Texture::TextureAsset::R8G8B8A8_SRGB;
+        uiTexture = m_assetRegistry->Add<TextureAsset>(textureId.GetGUID(), std::move(textureAssetInstance));
+    }
+    // auto uiTexture = m_assetRegistry->GetOrLoad<TextureAsset>(uiTexturePath);
+    // uiTexture->format = Asset::Texture::TextureAsset::B8G8R8A8_UNORM;
+
+    auto guid = Wudgine::Asset::AssetGUID::Generate(prefix); // Добавь такой метод в GUID
+
+    // Создаем UI-материал
+    // auto material = std::make_shared<Wudgine::Asset::Material::MaterialAsset>(guid);
+    auto material = std::make_shared<Wudgine::Asset::Material::MaterialAsset>(guid);
+    material->SetUboType(Wudgine::Asset::Material::UboType::Static);
+    material->alphaMode = Wudgine::Asset::Material::MaterialAsset::AlphaMode::BLEND;
+    material->vertShader = uiVertShader;
+    material->fragShader = uiFragShader;
+    material->textures.emplace("uiTexture", uiTexture);
+    DEBUG::Log("3 PrepareBuiltinAssets ");
+
+    // Подготавливаем Vulkan-ресурсы для этого материала.
+    PrepareMaterial(material, true);
+    DEBUG::Log("4 PrepareBuiltinAssets ");
+
+    return material;
 }
 
 

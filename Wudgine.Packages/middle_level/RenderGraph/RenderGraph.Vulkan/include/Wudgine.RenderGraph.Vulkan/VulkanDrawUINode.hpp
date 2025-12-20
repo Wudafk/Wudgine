@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Wudgine.Asset.Material/Types/MaterialId.hpp"
 #include "Wudgine.Asset.Texture/Types/TextureAsset.hpp"
 #include "Wudgine.RenderGraph/RenderGraphNode.hpp"
 #include "Wudgine.RenderGraph/RenderGraphContext.hpp"
@@ -11,7 +12,7 @@ namespace Wudgine::RenderGraph::Vulkan {
     class VulkanDrawUINode : public RenderGraphNode {
     public:
         explicit VulkanDrawUINode(
-                Asset::AssetGUID textureGuid,
+                Asset::Material::MaterialId materialId,
                 const Math::mat4& transform = Math::mat4(1.0f)
         );
 
@@ -20,20 +21,12 @@ namespace Wudgine::RenderGraph::Vulkan {
         [[nodiscard]] const std::vector<RenderGraphResource>& GetOutputResources() const override;
 
         // Метод для подмены текстуры на лету
-        void SetDynamicTexture(Wudgine::Asset::Texture::TextureId textureId) {
-            m_dynamicTextureId = textureId;
-            m_useDynamicTexture = true;
-        }
-
-        // Метод для подмены текстуры на лету
-        Asset::AssetGUID GetTextureGuid() {
-            return m_textureGuid;
+        Asset::Material::MaterialId GetMaterialId() {
+            return m_materialId;
         }
 
     private:
-        Asset::AssetGUID m_textureGuid;
-        Wudgine::Asset::Texture::TextureId m_dynamicTextureId; // Храним динамический ID
-        bool m_useDynamicTexture = false; // Флаг использования
+        Asset::Material::MaterialId m_materialId;
 
         Math::mat4 m_transform;
 

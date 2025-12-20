@@ -9,6 +9,8 @@
 
 #include "Wudgine.Asset.Texture/Types/TextureAsset.hpp"
 #include "Wudgine.Render/iTextureManager.hpp"
+#include <Wudgine.Render/iMaterialManager.hpp>
+
 #include "ECS/Entity/EntityManager.hpp"
 
 // Предварительные объявления для минимизации инклюдов
@@ -32,7 +34,7 @@ namespace Wudgine::UI {
         ~WebViewImpl();
 
         // Инициализация ресурсов Ultralight
-        void Initialize(std::shared_ptr<ECS::EntityManager> entityManager, std::shared_ptr<Render::iTextureManager> textureManager);
+        void Initialize(std::shared_ptr<ECS::EntityManager> entityManager, std::shared_ptr<Render::iTextureManager> textureManager, std::shared_ptr<Render::iMaterialManager> materialManager);
 
         // Жизненный цикл
         void Update(double deltaTime);
@@ -43,7 +45,7 @@ namespace Wudgine::UI {
         void Resize(uint32_t width, uint32_t height);
         void SyncTexture();
 
-        Wudgine::Asset::Texture::TextureId GetTextureId() const { return m_webViewTextureId; }
+        Asset::Material::MaterialId GetMaterialId() const { return m_webViewMaterialId; }
 
         // Настройка
         void SetTextureUpdateCallback(OnTextureUpdateCallback callback) { m_textureCallback = callback; }
@@ -63,6 +65,7 @@ namespace Wudgine::UI {
 
     private:
         Wudgine::Asset::Texture::TextureId m_webViewTextureId;
+        Asset::Material::MaterialId m_webViewMaterialId;
         uint32_t m_textureHandle = 0; // ID текстуры в Вулкане
 
         void SetupConfig();
@@ -84,6 +87,8 @@ namespace Wudgine::UI {
 
         std::shared_ptr<Wudgine::JSBridge::JSBridge> m_jsBridge;
         std::shared_ptr<Render::iTextureManager> m_textureManager;
+        std::shared_ptr<Render::iMaterialManager> m_materialManager;
+
         OnTextureUpdateCallback m_textureCallback;
     };
 }

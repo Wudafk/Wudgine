@@ -4,6 +4,8 @@
 #include <string>
 #include <functional>
 #include <cstdint>
+#include <iostream>
+#include <__ostream/basic_ostream.h>
 
 namespace Wudgine::Asset {
 
@@ -26,6 +28,7 @@ public:
         // Создаем строку вида "runtime://1", "runtime://2" и т.д.
         // Префикс :// гарантирует, что это не будет похоже на обычный путь к файлу
         std::string virtualPath = prefix + "://" + std::to_string(++s_counter);
+        std::cout << "AssetGUID->Generate = " << virtualPath << std::endl;
         return AssetGUID(virtualPath);
     }
 

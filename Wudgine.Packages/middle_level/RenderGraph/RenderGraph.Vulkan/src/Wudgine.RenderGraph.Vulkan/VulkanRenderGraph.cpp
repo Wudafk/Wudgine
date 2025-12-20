@@ -203,7 +203,7 @@ void VulkanRenderGraph::Submit(const Wudgine::Render::UIRenderable &renderable) 
         // std::cout << "3 WebViewImpl Init -> m_webViewTextureId.GetGUID() = " << renderable.textureGUID << std::endl;
 
     this->AddUINodeInternal(std::make_unique<Wudgine::RenderGraph::Vulkan::VulkanDrawUINode>(
-            renderable.textureGUID,
+            renderable.materialId,
             CreateUITransformMatrix4({m_vulkan->getSwapChainExtent()->handle.width/2,m_vulkan->getSwapChainExtent()->handle.height/2}, {m_vulkan->getSwapChainExtent()->handle.width,m_vulkan->getSwapChainExtent()->handle.height})
     ));
 }
@@ -308,7 +308,7 @@ glm::vec4 VulkanRenderGraph::ConvertRelativeViewportToGlobalViewport(const Wudgi
 void VulkanRenderGraph::ExecuteViewportRender(
     const Wudgine::Graphics::Viewport& p_viewport,
     const ECS::Camera* camera,
-    const Wudgine::Asset::Texture::TextureId webViewTextureId
+    const Wudgine::Asset::Material::MaterialId webViewMaterialId
 ) {
     // const ECS::Camera* camera2 = &camera;
     // const ECS::Camera* webView = nullptr;
@@ -316,7 +316,7 @@ void VulkanRenderGraph::ExecuteViewportRender(
     // Проверяем наличие 3D-контента (должны быть меши и должна быть камера)
     bool shouldRender3D = camera != nullptr && !m_meshNodes.empty();
     // Проверяем наличие 2D-контента (должен быть флаг UI и UI-ноды)
-    bool shouldRender2D = !webViewTextureId.GetGUID().isEmpty();
+    bool shouldRender2D = !webViewMaterialId.GetGUID().isEmpty();
 
     // LOG 1: Проверка входных данных
     // std::cout << "[RenderGraph] Starting Execute. Render3D: " << shouldRender3D
@@ -552,8 +552,8 @@ void VulkanRenderGraph::ExecuteViewportRender(
             auto uiNode = dynamic_cast<VulkanDrawUINode*>(node.get());
             if (uiNode) {
 
-                if (uiNode->GetTextureGuid() == webViewTextureId.GetGUID()) {
-                    uiNode->SetDynamicTexture(webViewTextureId);
+                if (uiNode->GetMaterialId().GetGUID() == webViewMaterialId.GetGUID()) {
+                    // uiNode->SetDynamicTexture(webViewTextureId);
         // std::cout << "2 WebViewImpl Init -> m_webViewTextureId.GetGUID() = " << uiNode->GetTextureGuid() << std::endl;
 
                     uiNode->Execute(context);

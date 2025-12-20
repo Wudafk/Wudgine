@@ -60,14 +60,15 @@ namespace Wudgine::Render::Vulkan {
 
         ~VulkanMaterialManager();
 
-        void PrepareMaterial(std::shared_ptr<const MaterialAsset> material) override;
+        void PrepareMaterial(std::shared_ptr<const MaterialAsset> material, bool isUI = false) override;
 
-        PipelineConfiguration GetPipelineConfiguration(const MaterialAsset &materialAsset) const;
+        PipelineConfiguration GetPipelineConfiguration(const MaterialAsset &materialAsset, bool isUI) const;
 
         const VulkanMaterialResources &GetMaterialResources(const MaterialId &materialId) const;
 
         Wudgine::Asset::Material::MaterialId GetOrCreateUIMaterial() override;
 
+        std::shared_ptr<Material::MaterialAsset> CreateMaterialForTexture(TextureId textureId, const std::string &prefix = "runtime://material_") override;
         void PrepareBuiltinAssets() override;
         const VkDescriptorSet& GetDescriptorSet(const MaterialId& materialId, uint32_t currentFrame);
 

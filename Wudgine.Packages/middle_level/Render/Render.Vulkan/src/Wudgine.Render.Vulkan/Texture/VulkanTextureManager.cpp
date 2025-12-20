@@ -35,6 +35,22 @@ namespace Wudgine::Render::Vulkan {
         }
     }
 
+    VkFormat VulkanTextureManager::ConvertToVkFormat(Asset::Texture::TextureAsset::Format localFormat) {
+        auto vkFormat = VK_FORMAT_R8G8B8A8_SRGB;
+        if (localFormat == Asset::Texture::TextureAsset::B8G8R8A8_UNORM) {
+            vkFormat = VK_FORMAT_B8G8R8A8_UNORM;
+        }
+        return vkFormat;
+    }
+
+    Asset::Texture::TextureAsset::Format VulkanTextureManager::ConvertToLocalFormat(VkFormat vkFormat) {
+        auto localFormat = Asset::Texture::TextureAsset::R8G8B8A8_SRGB;
+        if (vkFormat == VK_FORMAT_B8G8R8A8_UNORM) {
+            localFormat = Asset::Texture::TextureAsset::B8G8R8A8_UNORM;
+        }
+        return localFormat;
+    }
+
     void VulkanTextureManager::PrepareTexture(std::shared_ptr<const Asset::Texture::TextureAsset> textureAsset) {
         _w();
 

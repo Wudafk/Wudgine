@@ -216,7 +216,7 @@ namespace Wudgine::Render::Vulkan {
                                                    int width,
                                                    int height) {
         _w();
-        std::cout << "Buffer first pixels: " << (int)((char*)buffer)[0] << std::endl;
+        // std::cout << "Buffer first pixels: " << (int)((char*)buffer)[0] << std::endl;
 
         if (width <= 0 || height <= 0 || buffer == nullptr) return;
 
@@ -227,9 +227,22 @@ namespace Wudgine::Render::Vulkan {
         }
 
         if (textureData->second.width != width || textureData->second.height != height) {
-            // Тут нужно вызвать AllocateRuntimeResources заново для этого ID
+            // 1. Получаем старые данные
+            auto& oldData = textureData->second;
+
+            // 2. Явно удаляем старые объекты Vulkan
+            vkDestroySampler(m_device->handle, oldData.sampler, nullptr);
+            vkDestroyImageView(m_device->handle, oldData.imageView, nullptr);
+            vkDestroyImage(m_device->handle, oldData.image, nullptr);
+            vkFreeMemory(m_device->handle, oldData.imageMemory, nullptr);
+
+            // 3. Теперь можно выделять новые
             AllocateRuntimeResources(textureId, width, height, VK_FORMAT_B8G8R8A8_UNORM);
             textureData = m_textureCache.find(textureId.GetGUID());
+
+            // // Тут нужно вызвать AllocateRuntimeResources заново для этого ID
+            // AllocateRuntimeResources(textureId, width, height, VK_FORMAT_B8G8R8A8_UNORM);
+            // textureData = m_textureCache.find(textureId.GetGUID());
         }
 
 //        auto textureFormat = VK_FORMAT_R8G8B8A8_SRGB;

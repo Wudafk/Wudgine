@@ -138,6 +138,7 @@ namespace Wudgine::Render::Vulkan {
 
         auto currentFrame = _w(m_frameData->GetCurrentFrameIndex());
         VkDescriptorPool pool = _w(m_descriptorPoolManager->GetPool(currentFrame));
+
         // Сбрасываем его
         _w(vkResetDescriptorPool(getDevice()->handle, pool, 0));
     }

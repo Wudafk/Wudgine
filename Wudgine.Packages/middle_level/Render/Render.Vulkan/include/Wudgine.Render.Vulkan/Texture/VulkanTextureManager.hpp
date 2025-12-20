@@ -87,6 +87,8 @@ namespace Wudgine::Render::Vulkan {
         VkSampler CreateSampler(VkDevice device);
 
     private:
+        std::unordered_map<Wudgine::Asset::Texture::TextureId, VkImageView> m_imageViews;
+        std::unordered_map<Wudgine::Asset::Texture::TextureId, VkSampler> m_samplers;
         std::shared_ptr<Wu::DI::OpaqueHandle<VkDevice> > m_device;
         std::shared_ptr<Wu::DI::OpaqueHandle<VkPhysicalDevice> > m_physicalDevice;
         std::shared_ptr<Wudgine::Render::Vulkan::GraphicsQueueOpaqueHandle<VkQueue> > m_graphicsQueue;

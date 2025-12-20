@@ -200,7 +200,7 @@ Math::mat4 CreateUITransformMatrix4(const glm::vec2& position, const glm::vec2& 
 void VulkanRenderGraph::Submit(const Wudgine::Render::UIRenderable &renderable) {
     _w();
 //    Math::mat4 transform = CreateTransformMatrix(renderable.position, renderable.size);
-        std::cout << "3 WebViewImpl Init -> m_webViewTextureId.GetGUID() = " << renderable.textureGUID << std::endl;
+        // std::cout << "3 WebViewImpl Init -> m_webViewTextureId.GetGUID() = " << renderable.textureGUID << std::endl;
 
     this->AddUINodeInternal(std::make_unique<Wudgine::RenderGraph::Vulkan::VulkanDrawUINode>(
             renderable.textureGUID,
@@ -231,6 +231,14 @@ void executeIfType(const std::unique_ptr<RenderGraphNode>& node, Func func) {
 void VulkanRenderGraph::BeginFrame() {
     m_vulkanRenderer->BeginFrame();
     m_isFirstPassOfFrame = true;
+    m_vulkanRenderer->ResetCurrentDescriptorPool();
+
+    auto frameData = m_vulkanRenderer->getDIContainer()->get<VulkanFrameData>();
+    auto materialManager = m_vulkanRenderer->getDIContainer()->get<VulkanMaterialManager>();
+
+    auto currentFrame = _w(frameData->GetCurrentFrameIndex());
+
+    materialManager->ResetFrameDescriptorCache(currentFrame);
 }
 
 void VulkanRenderGraph::RenderFrame(const ECS::Camera &camera, const Graphics::Viewport& relativeViewport) {
@@ -311,11 +319,11 @@ void VulkanRenderGraph::ExecuteViewportRender(
     bool shouldRender2D = !webViewTextureId.GetGUID().isEmpty();
 
     // LOG 1: Проверка входных данных
-    std::cout << "[RenderGraph] Starting Execute. Render3D: " << shouldRender3D
-              << ", Render2D: " << shouldRender2D
-              << ", TextureID: " << webViewTextureId.GetGUID().ToString() << std::endl;
+    // std::cout << "[RenderGraph] Starting Execute. Render3D: " << shouldRender3D
+    //           << ", Render2D: " << shouldRender2D
+    //           << ", TextureID: " << webViewTextureId.GetGUID().ToString() << std::endl;
 
-    std::cout << "1 OKEQWEQWE " << std::endl;
+    // std::cout << "1 OKEQWEQWE " << std::endl;
 
     if (!shouldRender3D && !shouldRender2D) {
         return;
@@ -324,8 +332,8 @@ void VulkanRenderGraph::ExecuteViewportRender(
     const auto viewportArea = ConvertRelativeViewportToGlobalViewport(p_viewport);
 
     // LOG 2: Проверка области вывода
-    std::cout << "[RenderGraph] Viewport Area: x=" << viewportArea.x << " y=" << viewportArea.y
-              << " w=" << viewportArea.z << " h=" << viewportArea.w << std::endl;
+    // std::cout << "[RenderGraph] Viewport Area: x=" << viewportArea.x << " y=" << viewportArea.y
+    //           << " w=" << viewportArea.z << " h=" << viewportArea.w << std::endl;
 
      const std::shared_ptr<Wudgine::Render::iRenderer> p_renderer = std::static_pointer_cast<Render::iRenderer>(m_vulkanRenderer);
     std::shared_ptr<Wudgine::Render::Vulkan::VulkanRenderer> vulkanRenderer = std::static_pointer_cast<Wudgine::Render::Vulkan::VulkanRenderer>(p_renderer);
@@ -333,7 +341,7 @@ void VulkanRenderGraph::ExecuteViewportRender(
 
     // 1. **НОВОЕ**: Получаем и сбрасываем пул через VulkanRenderer
     // (который в свою очередь делегирует вызов менеджеру пулов)
-    vulkanRenderer->ResetCurrentDescriptorPool();
+    // vulkanRenderer->ResetCurrentDescriptorPool();
     _w();
 
     auto swapChainExtent = m_vulkan->getSwapChainExtent()->handle;
@@ -546,7 +554,7 @@ void VulkanRenderGraph::ExecuteViewportRender(
 
                 if (uiNode->GetTextureGuid() == webViewTextureId.GetGUID()) {
                     uiNode->SetDynamicTexture(webViewTextureId);
-        std::cout << "2 WebViewImpl Init -> m_webViewTextureId.GetGUID() = " << uiNode->GetTextureGuid() << std::endl;
+        // std::cout << "2 WebViewImpl Init -> m_webViewTextureId.GetGUID() = " << uiNode->GetTextureGuid() << std::endl;
 
                     uiNode->Execute(context);
                 }
@@ -555,7 +563,7 @@ void VulkanRenderGraph::ExecuteViewportRender(
                 //
                 // // Вызываем выполнение ноды - она сама знает про PushConstants и дескрипторы
                 // uiNode->Execute(context);
-                std::cout << "[RenderGraph] Native UI Node Execute called" << std::endl;
+                // std::cout << "[RenderGraph] Native UI Node Execute called" << std::endl;
             }
         }
     }

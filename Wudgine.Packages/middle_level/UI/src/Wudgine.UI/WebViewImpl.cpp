@@ -160,15 +160,15 @@ namespace Wudgine::UI {
     void WebViewImpl::SyncTexture() {
         // return;//TODO:: Это работало для рисования текстуры из ultralight
         // if (!m_view || !m_textureCallback) return;
-        std::cout << "0 SyncTexture" << std::endl;
+        // std::cout << "0 SyncTexture" << std::endl;
 
         if (!m_view) return;
 
-        std::cout << "1 SyncTexture" << std::endl;
+        // std::cout << "1 SyncTexture" << std::endl;
 
         ultralight::Surface* surface = m_view->surface();
         if (!surface) return;
-        std::cout << "2 SyncTexture" << std::endl;
+        // std::cout << "2 SyncTexture" << std::endl;
 
         auto bitmapSurface = static_cast<ultralight::BitmapSurface*>(surface);
         auto bitmap = bitmapSurface->bitmap();

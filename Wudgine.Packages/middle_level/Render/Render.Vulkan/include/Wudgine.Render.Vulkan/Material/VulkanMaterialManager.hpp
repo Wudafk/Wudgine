@@ -71,6 +71,8 @@ namespace Wudgine::Render::Vulkan {
         void PrepareBuiltinAssets() override;
         const VkDescriptorSet& GetDescriptorSet(const MaterialId& materialId, uint32_t currentFrame);
 
+        void ResetFrameDescriptorCache(uint32_t currentFrame);
+
         VkDescriptorSet AllocateAndUpdateDescriptorSet(
                 MaterialId materialId,
                 uint32_t currentFrame,

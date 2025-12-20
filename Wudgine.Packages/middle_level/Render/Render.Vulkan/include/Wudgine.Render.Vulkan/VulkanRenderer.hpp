@@ -116,7 +116,7 @@ namespace Wudgine::Render::Vulkan {
         std::shared_ptr<VulkanFrameData> m_frameData;
         std::shared_ptr<VulkanRenderSettingsData> m_renderSettingsData;
         std::shared_ptr<VulkanBufferManager> m_bufferManager;
-        std::shared_ptr<VulkanDescriptorPoolManager> m_descriptorPoolManager; // ✅ ОБЪЯВЛЯЕМ ЧЛЕН КЛАССА
+        std::shared_ptr<VulkanDescriptorPoolManager> m_descriptorPoolManager;
 
         VkCommandBuffer *m_currentCommandBuffer;
         //        uint32_t m_currentImageIndex;

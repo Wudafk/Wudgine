@@ -50,14 +50,10 @@ namespace Wudgine::Graphics {
             // 3. Теперь, когда мы создаем view, сущности будут идти в правильном порядке!
             auto view = registry->view<Wudgine::Graphics::Viewport>();
 
-            std::string zIndexStrAll = "";
-
             // EnTT гарантирует, что итерация по view после sort<T>
             // будет следовать порядку сортировки, ЕСЛИ используется простая итерация
             for (auto viewportEntity: view) {
                 auto &viewport = view.get<Wudgine::Graphics::Viewport>(viewportEntity);
-
-                zIndexStrAll += ";" + std::to_string(viewport.zIndex);
 
                 //Wudgine::Graphics::Viewport viewport;
                 /*
@@ -119,8 +115,6 @@ namespace Wudgine::Graphics {
                 // Рендерим камеру в указанную область
                 m_render->ExecuteViewportRender(viewport, camera, webViewTextureId);
             }
-
-            std::cout << "zIndexStrAll = " << zIndexStrAll << std::endl;
         }
 
     private:

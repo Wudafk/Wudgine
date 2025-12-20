@@ -46,6 +46,10 @@ VulkanMaterialManager::VulkanMaterialManager(
         m_bufferManager(bufferManager), // ✅ НОВОЕ: Инициализация
         m_descriptorPoolManager(descriptorPoolManager), // ✅ НОВОЕ: Инициализация
         m_renderSettingsData(renderSettingsData) {
+
+    // Инициализируем внешний вектор размером, равным количеству кадров в полете
+    uint32_t maxFrames = m_renderSettingsData->GetMaxFramesInFlight();
+    m_allocatedDescriptorSets.resize(maxFrames);
 }
 
 VulkanMaterialManager::~VulkanMaterialManager() {
@@ -360,12 +364,16 @@ const VkDescriptorSet& VulkanMaterialManager::GetDescriptorSet(const MaterialId&
     // 4. Добавляем созданный дескриптор-сет во временный кэш для текущего кадра
     //    и возвращаем ссылку на него.
     //    Этот кэш будет очищен в начале следующего кадра.
-//    m_allocatedDescriptorSets[currentFrame].push_back(descriptorSet);
+    m_allocatedDescriptorSets[currentFrame].push_back(descriptorSet);
 //    _w();
 
-    return m_allocatedDescriptorSets[currentFrame].back();
+    return descriptorSet;
 }
 
+
+void VulkanMaterialManager::ResetFrameDescriptorCache(uint32_t currentFrame) {
+    m_allocatedDescriptorSets[currentFrame].clear();
+}
 
 // VulkanMaterialManager.cpp
 
@@ -441,6 +449,8 @@ VkDescriptorSet VulkanMaterialManager::AllocateAndUpdateDescriptorSet(
 
     // Выполняем запись
     vkUpdateDescriptorSets(m_device->handle, static_cast<uint32_t>(descriptorWrites.size()), descriptorWrites.data(), 0, nullptr);
+
+    m_allocatedDescriptorSets[currentFrame].push_back(descriptorSet);
 
     return descriptorSet;
 }

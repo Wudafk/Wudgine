@@ -1,6 +1,9 @@
 {
   "name": "com.wudgine.window",
   "version": "1.0.0",
+  "dependencies": {
+    "com.wudgine.ecs": "1.0.0"
+  },
   "link_libraries": [
     "w:Window"
   ]

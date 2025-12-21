@@ -10,13 +10,15 @@
 
 namespace Wudgine::Graphics {
     class WebViewSystem : public iSystem<Sorting<UpdateInGroup<Wudgine::Graphics::BeginRenderSystemGroup> >,
-                Filter<With<Wudgine::Graphics::WebView> >, Constructor<Render::iTextureManager,
+                Filter<With<Wudgine::Graphics::WebView> >, Constructor<Window::iWindow, Render::iTextureManager,
                     Render::iMaterialManager> > {
     public:
         explicit WebViewSystem(
+            std::shared_ptr<Window::iWindow> p_window,
             std::shared_ptr<Render::iTextureManager> p_textureManager,
             std::shared_ptr<Render::iMaterialManager> p_materialManager
-        ) : m_textureManager(std::move(p_textureManager)),
+        ) : m_window(std::move(p_window)),
+            m_textureManager(std::move(p_textureManager)),
             m_materialManager(std::move(p_materialManager)) {
         }
 
@@ -42,7 +44,7 @@ namespace Wudgine::Graphics {
                 auto impl = std::make_unique<Wudgine::UI::WebViewImpl>(data.url);
                 // std::cout << "3-3 WebViewSystem" << std::endl;
 
-                impl->Initialize(entityManager, m_textureManager, m_materialManager);
+                impl->Initialize(m_window, entityManager, m_textureManager, m_materialManager);
                 // std::cout << "3-4 WebViewSystem" << std::endl;
 
                 Wudgine::UI::WebViewImpl *ptr = impl.get();
@@ -71,6 +73,7 @@ namespace Wudgine::Graphics {
         }
 
     private:
+        std::shared_ptr<Window::iWindow> m_window;
         std::shared_ptr<Render::iTextureManager> m_textureManager;
         std::shared_ptr<Render::iMaterialManager> m_materialManager;
 

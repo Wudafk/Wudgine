@@ -6,6 +6,7 @@ Library(UI default
         PRIVATE_LINK_LIBS
         PUBLIC_LINK_LIBS
         tp::Ultralight
+        w:Window
         w:JSBridge.Ultralight
         w:Utils
         w:Render

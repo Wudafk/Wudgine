@@ -38,7 +38,7 @@ ultralight::JSValue ConvertStringsToJS(const std::vector<std::string> &cpp_strin
 
 int main(int argc, char *argv[]) {
     std::cout << "Hello World 2!" << std::endl;
-    return Wudgine::Hull::WudgineHull::Run([]() {
+    return Wudgine::Hull::WudgineHull::Run([](Entity mainAppWebViewEntity) {
         DEBUG::Info("0 hah this my log");
         auto diContainer = WudgineRuntime::GetDIContainer();
         DEBUG::Info("1 hah this my log");
@@ -166,20 +166,26 @@ int main(int argc, char *argv[]) {
         //     entityManager.addComponent<Wudgine::Graphics::ViewportCameraTarget>(appViewportEntity2, cameraEntity);
         //     entityManager.addComponent<Wudgine::Graphics::ViewportWebViewTarget>(appViewportEntity2, mainWebViewEntity);
 
-        {
+        // {
             Entity appViewportEntity = entityManager.createEntity();
             auto &viewport2 = entityManager.addComponent<Wudgine::Graphics::Viewport>(
                 appViewportEntity, 0.25, 0.25, 0.5, .5);
             viewport2.zIndex = 1;
 
             auto mainWebViewEntity = entityManager.createEntity();
-            entityManager.addComponent<Wudgine::Graphics::WebView>(mainWebViewEntity, "https://google.com");
+        entityManager.addComponent<Wudgine::Graphics::WebView>(mainWebViewEntity, "https://yandex.ru");
+            // entityManager.addComponent<Wudgine::Graphics::WebView>(mainWebViewEntity, "http://localhost:3000");
 
             entityManager.addComponent<Wudgine::Graphics::ViewportCameraTarget>(
                 appViewportEntity, cameraEntity);
             entityManager.addComponent<Wudgine::Graphics::ViewportWebViewTarget>(
                 appViewportEntity, mainWebViewEntity);
-        }
+
+            auto webViewSystem = appWorld->systemManager->getSystem<Wudgine::Graphics::WebViewSystem>();
+            auto webViewImpl = webViewSystem->GetImpl(mainAppWebViewEntity, appWorld->entityManager);
+            auto jsBridge = webViewImpl->GetJSBridge();
+
+        // }
 
         //===
 
@@ -231,7 +237,7 @@ int main(int argc, char *argv[]) {
         _w();
         // auto jsBridge = Wu::DI::DIContainer::GetShared()->get<Wudgine::JSBridge::JSBridge>();
 
-        auto webViewSystem = systemManager.getSystem<Wudgine::Graphics::WebViewSystem>();
+        // auto webViewSystem = systemManager.getSystem<Wudgine::Graphics::WebViewSystem>();
         std::cout << "Last CHECK!!: (2-1)" << std::endl;
 
         // auto* webViewImpl = webViewSystem->GetImpl(mainWebViewEntity, appWorld->getEntityManager());
@@ -240,103 +246,103 @@ int main(int argc, char *argv[]) {
         // auto jsBridge = webViewImpl->GetJSBridge();
         // std::cout << "Last CHECK!!: (2-3)" << std::endl;
         //
-        // jsBridge->SetAppJsObject([jsBridge](auto view) {
-        //     JSObject global = JSGlobalObject();
-        //
-        //     JSObject projectJSObject = JSObject();
-        //     RefPtr<JSContext> context = view->LockJSContext();
-        //
-        //     projectJSObject["CreateProject"] = ultralight::JSCallback(
-        //         [view, context](const ultralight::JSObject &thisObject, const ultralight::JSArgs &args) {
-        //             std::cout << "OnClicked by CreateProject button. Called in C++ code." << std::endl;
-        //             Wudgine::Hub::CLI::API::CreateProject();
-        //
-        //             // JSValueRef exception = nullptr;
-        //             //
-        //             // // 2. Получаем второй аргумент: systemFullName (string)
-        //             // std::string id;
-        //             // if (JSValueIsString(context->ctx(), args[0])) {
-        //             //     JSStringRef jsString = JSValueToStringCopy(context->ctx(), args[0], &exception);
-        //             //     // Преобразование JSStringRef в std::string (нужна вспомогательная функция)
-        //             //     id = ConvertJSString(jsString);
-        //             //     JSStringRelease(jsString);
-        //             // }
-        //             // std::string url;
-        //             // if (JSValueIsString(context->ctx(), args[1])) {
-        //             //     JSStringRef jsString = JSValueToStringCopy(context->ctx(), args[1], &exception);
-        //             //     // Преобразование JSStringRef в std::string (нужна вспомогательная функция)
-        //             //     url = ConvertJSString(jsString);
-        //             //     JSStringRelease(jsString);
-        //             // }
-        //             //
-        //             // OpenPlugin(view, id, url);
-        //         }
-        //     );
-        //
-        //
-        //     projectJSObject["GetDownloadableEditorVersions"] = ultralight::JSCallbackWithRetval(
-        //         [view, context](const ultralight::JSObject &thisObject, const ultralight::JSArgs &args) {
-        //             std::cout << "OnClicked by CreateProject button. Called in C++ code." << std::endl;
-        //
-        //             // return JSValue();
-        //             auto qwe = ConvertStringsToJS(Wudgine::Hub::CLI::API::GetEditorList());
-        //             return qwe;
-        //             // JSValueRef exception = nullptr;
-        //             //
-        //             // // 2. Получаем второй аргумент: systemFullName (string)
-        //             // std::string id;
-        //             // if (JSValueIsString(context->ctx(), args[0])) {
-        //             //     JSStringRef jsString = JSValueToStringCopy(context->ctx(), args[0], &exception);
-        //             //     // Преобразование JSStringRef в std::string (нужна вспомогательная функция)
-        //             //     id = ConvertJSString(jsString);
-        //             //     JSStringRelease(jsString);
-        //             // }
-        //             // std::string url;
-        //             // if (JSValueIsString(context->ctx(), args[1])) {
-        //             //     JSStringRef jsString = JSValueToStringCopy(context->ctx(), args[1], &exception);
-        //             //     // Преобразование JSStringRef в std::string (нужна вспомогательная функция)
-        //             //     url = ConvertJSString(jsString);
-        //             //     JSStringRelease(jsString);
-        //             // }
-        //             //
-        //             // OpenPlugin(view, id, url);
-        //         }
-        //     );
-        //
-        //
-        //     projectJSObject["GetEditorList"] = ultralight::JSCallbackWithRetval(
-        //         [view, context](const ultralight::JSObject &thisObject, const ultralight::JSArgs &args) {
-        //             std::cout << "OnClicked by CreateProject button. Called in C++ code." << std::endl;
-        //
-        //             // return JSValue();
-        //             auto qwe = ConvertStringsToJS(Wudgine::Hub::CLI::API::GetEditorList());
-        //             return qwe;
-        //             // JSValueRef exception = nullptr;
-        //             //
-        //             // // 2. Получаем второй аргумент: systemFullName (string)
-        //             // std::string id;
-        //             // if (JSValueIsString(context->ctx(), args[0])) {
-        //             //     JSStringRef jsString = JSValueToStringCopy(context->ctx(), args[0], &exception);
-        //             //     // Преобразование JSStringRef в std::string (нужна вспомогательная функция)
-        //             //     id = ConvertJSString(jsString);
-        //             //     JSStringRelease(jsString);
-        //             // }
-        //             // std::string url;
-        //             // if (JSValueIsString(context->ctx(), args[1])) {
-        //             //     JSStringRef jsString = JSValueToStringCopy(context->ctx(), args[1], &exception);
-        //             //     // Преобразование JSStringRef в std::string (нужна вспомогательная функция)
-        //             //     url = ConvertJSString(jsString);
-        //             //     JSStringRelease(jsString);
-        //             // }
-        //             //
-        //             // OpenPlugin(view, id, url);
-        //         }
-        //     );
-        //
-        //     global["ProjectApp"] = JSValue(projectJSObject);
-        //
-        //     std::cout << "Last CHECK!!: (333)" << std::endl;
-        // });
+        jsBridge->SetAppJsObject([jsBridge](auto view) {
+            JSObject global = JSGlobalObject();
+
+            JSObject projectJSObject = JSObject();
+            RefPtr<JSContext> context = view->LockJSContext();
+
+            projectJSObject["CreateProject"] = ultralight::JSCallback(
+                [view, context](const ultralight::JSObject &thisObject, const ultralight::JSArgs &args) {
+                    std::cout << "OnClicked by CreateProject button. Called in C++ code." << std::endl;
+                    Wudgine::Hub::CLI::API::CreateProject();
+
+                    // JSValueRef exception = nullptr;
+                    //
+                    // // 2. Получаем второй аргумент: systemFullName (string)
+                    // std::string id;
+                    // if (JSValueIsString(context->ctx(), args[0])) {
+                    //     JSStringRef jsString = JSValueToStringCopy(context->ctx(), args[0], &exception);
+                    //     // Преобразование JSStringRef в std::string (нужна вспомогательная функция)
+                    //     id = ConvertJSString(jsString);
+                    //     JSStringRelease(jsString);
+                    // }
+                    // std::string url;
+                    // if (JSValueIsString(context->ctx(), args[1])) {
+                    //     JSStringRef jsString = JSValueToStringCopy(context->ctx(), args[1], &exception);
+                    //     // Преобразование JSStringRef в std::string (нужна вспомогательная функция)
+                    //     url = ConvertJSString(jsString);
+                    //     JSStringRelease(jsString);
+                    // }
+                    //
+                    // OpenPlugin(view, id, url);
+                }
+            );
+
+
+            projectJSObject["GetDownloadableEditorVersions"] = ultralight::JSCallbackWithRetval(
+                [view, context](const ultralight::JSObject &thisObject, const ultralight::JSArgs &args) {
+                    std::cout << "OnClicked by CreateProject button. Called in C++ code." << std::endl;
+
+                    // return JSValue();
+                    auto qwe = ConvertStringsToJS(Wudgine::Hub::CLI::API::GetEditorList());
+                    return qwe;
+                    // JSValueRef exception = nullptr;
+                    //
+                    // // 2. Получаем второй аргумент: systemFullName (string)
+                    // std::string id;
+                    // if (JSValueIsString(context->ctx(), args[0])) {
+                    //     JSStringRef jsString = JSValueToStringCopy(context->ctx(), args[0], &exception);
+                    //     // Преобразование JSStringRef в std::string (нужна вспомогательная функция)
+                    //     id = ConvertJSString(jsString);
+                    //     JSStringRelease(jsString);
+                    // }
+                    // std::string url;
+                    // if (JSValueIsString(context->ctx(), args[1])) {
+                    //     JSStringRef jsString = JSValueToStringCopy(context->ctx(), args[1], &exception);
+                    //     // Преобразование JSStringRef в std::string (нужна вспомогательная функция)
+                    //     url = ConvertJSString(jsString);
+                    //     JSStringRelease(jsString);
+                    // }
+                    //
+                    // OpenPlugin(view, id, url);
+                }
+            );
+
+
+            projectJSObject["GetEditorList"] = ultralight::JSCallbackWithRetval(
+                [view, context](const ultralight::JSObject &thisObject, const ultralight::JSArgs &args) {
+                    std::cout << "OnClicked by CreateProject button. Called in C++ code." << std::endl;
+
+                    // return JSValue();
+                    auto qwe = ConvertStringsToJS(Wudgine::Hub::CLI::API::GetEditorList());
+                    return qwe;
+                    // JSValueRef exception = nullptr;
+                    //
+                    // // 2. Получаем второй аргумент: systemFullName (string)
+                    // std::string id;
+                    // if (JSValueIsString(context->ctx(), args[0])) {
+                    //     JSStringRef jsString = JSValueToStringCopy(context->ctx(), args[0], &exception);
+                    //     // Преобразование JSStringRef в std::string (нужна вспомогательная функция)
+                    //     id = ConvertJSString(jsString);
+                    //     JSStringRelease(jsString);
+                    // }
+                    // std::string url;
+                    // if (JSValueIsString(context->ctx(), args[1])) {
+                    //     JSStringRef jsString = JSValueToStringCopy(context->ctx(), args[1], &exception);
+                    //     // Преобразование JSStringRef в std::string (нужна вспомогательная функция)
+                    //     url = ConvertJSString(jsString);
+                    //     JSStringRelease(jsString);
+                    // }
+                    //
+                    // OpenPlugin(view, id, url);
+                }
+            );
+
+            global["ProjectApp"] = JSValue(projectJSObject);
+
+            std::cout << "Last CHECK!!: (333)" << std::endl;
+        });
 
         std::cout << "Last CHECK!!: (3123)" << std::endl;
     });

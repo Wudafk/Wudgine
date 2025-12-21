@@ -11,9 +11,10 @@
 
 #include "Wudgine.JSBridge/TaskScheduler.h"
 #include "Wudgine.Graphics/systems/WebViewSystem.hpp"
+#include "Wudgine.Graphics/systems/ViewportRegistrationSystem.hpp"
 
 namespace Wudgine::Hull {
-    int WudgineHull::Run(const std::function<void()> &onRun) {
+    int WudgineHull::Run(const std::function<void(Entity)> &onRun) {
         // 1. Core Systems Init
         auto wudgineHull = std::make_shared<WudgineHull>();
         auto wudgineShell = Wudgine::Shell::WudgineShell::Create(wudgineHull);
@@ -58,6 +59,8 @@ namespace Wudgine::Hull {
         // 9. Run Loop
         wudgineShell->Run([onRun, world, systemManager, entityManager]() {
                               // We register a lambda system that drives the WebView
+
+                              systemManager->RegisterSystem<Graphics::ViewportRegistrationSystem>();
                               auto webViewSystem = systemManager->RegisterSystem<Graphics::WebViewSystem>();
                               std::cout << "7 WudgineHull::Run: " << 1 << std::endl;
 
@@ -66,23 +69,25 @@ namespace Wudgine::Hull {
                               std::cout << "StartUrl: " << startUrl << std::endl;
 
 
-            auto cameraEntity = entityManager->createEntity();
-            Camera camera = entityManager->addComponent<ECS::Camera>(cameraEntity, 45, 0.1f, 100.0f);
+                              auto cameraEntity = entityManager->createEntity();
+                              Camera camera = entityManager->addComponent<ECS::Camera>(cameraEntity, 45, 0.1f, 100.0f);
 
-            Entity appViewportEntity = entityManager->createEntity();
-            auto &viewport2 = entityManager->addComponent<Wudgine::Graphics::Viewport>(appViewportEntity, 0.1, 0.1, 0.8, .8);
-            viewport2.zIndex = 0;
+                              Entity appViewportEntity = entityManager->createEntity();
+                              auto &viewport2 = entityManager->addComponent<Wudgine::Graphics::Viewport>(
+                                  appViewportEntity, 0, 0, 1, 1);
+                              viewport2.zIndex = 0;
 
                               auto mainWebViewEntity = entityManager->createEntity();
-                              entityManager->addComponent<Graphics::WebView>(mainWebViewEntity, startUrl);
+                                entityManager->addComponent<Graphics::WebView>(mainWebViewEntity, startUrl);
+                              // entityManager->addComponent<Graphics::WebView>(mainWebViewEntity, "https://google.com");//startUrl);
 
                               entityManager->addComponent<Wudgine::Graphics::ViewportCameraTarget>(
-                              appViewportEntity, cameraEntity);
+                                  appViewportEntity, cameraEntity);
                               entityManager->addComponent<Wudgine::Graphics::ViewportWebViewTarget>(
                                   appViewportEntity, mainWebViewEntity);
 
 
-                              onRun();
+                              onRun(mainWebViewEntity);
                           }, [](double deltaTime) {
                               API::TaskScheduler::GetInstance().RunTasks();
                           });

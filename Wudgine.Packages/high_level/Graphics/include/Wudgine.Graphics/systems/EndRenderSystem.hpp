@@ -52,6 +52,7 @@ namespace Wudgine::Graphics {
 
             // EnTT гарантирует, что итерация по view после sort<T>
             // будет следовать порядку сортировки, ЕСЛИ используется простая итерация
+            auto index = 0;
             for (auto viewportEntity: view) {
                 auto &viewport = view.get<Wudgine::Graphics::Viewport>(viewportEntity);
 
@@ -100,11 +101,15 @@ namespace Wudgine::Graphics {
                 }
 
                 auto speed = 0.1;
-                if (viewport.side) {
-                    viewport.y += speed * deltaTime;
-                } else {
-                    viewport.y -= speed * deltaTime;
+                if (index > 0) {
+                    if (viewport.side) {
+                        viewport.y += speed * deltaTime;
+                    } else {
+                        viewport.y -= speed * deltaTime;
+                    }
                 }
+
+                index++;
 
                 if (viewport.y >= 0.5) {
                     viewport.side = false;

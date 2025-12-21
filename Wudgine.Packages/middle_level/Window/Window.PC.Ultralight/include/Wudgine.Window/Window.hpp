@@ -1,7 +1,12 @@
 #pragma once
 
+#include <ECS/Entity/EntityManager.hpp>
+#include <ECS/System/SystemManager.hpp>
+
 #include "Wudgine.Window/iWindow.hpp"
 #include <Ultralight/Ultralight.h>
+
+#include "Wudgine.Graphics/systems/WebViewSystem.hpp"
 
 #include "Wudgine.Render.Vulkan/iVulkanWindow.hpp"
 // Включаем GLFW, но объявляем структуру, чтобы избежать полного включения в заголовок
@@ -14,6 +19,7 @@ namespace Wudgine::Window {
         Window(int width, int height, const char* title);
         ~Window() override;
 
+        float getSystemDisplayScale() override;
 
         int GetWidth() override;
         int GetHeight() override;
@@ -24,8 +30,21 @@ namespace Wudgine::Window {
         bool ShouldClose() override;
         void* GetNativeHandle() override;
 
-        void SetInputHost(void* inputHost) override;
         void SetFocus(bool focused) override;
+
+        void SetEntityManager(std::shared_ptr<ECS::EntityManager> p_entityManager) override { m_entityManager = p_entityManager; }
+        void SetSystemManager(std::shared_ptr<ECS::SystemManager> p_systemManager) override { m_systemManager = p_systemManager; }
+        void RegisterViewportEntity(ECS::Entity viewportEntity) override {
+            if (std::find(m_viewportEntities.begin(), m_viewportEntities.end(), viewportEntity) == m_viewportEntities.end()) {
+                m_viewportEntities.push_back(viewportEntity);
+            }
+        }
+        bool IsViewportRegistered(ECS::Entity entity) override {
+            for (const auto& e : m_viewportEntities) {
+                if (e == entity) return true;
+            }
+            return false;
+        }
 
         /**
          * @brief Возвращает список обязательных расширений Vulkan для GLFW.
@@ -43,9 +62,17 @@ namespace Wudgine::Window {
         VkResult CreateVulkanSurface(VkInstance instance,
                                      const VkAllocationCallbacks* allocator,
                                      VkSurfaceKHR* surface) override;
+
+    protected:
+        void* FindViewAtPoint(double xpos, double ypos, int& localX, int& localY) override;
     private:
+        std::shared_ptr<ECS::EntityManager> m_entityManager = nullptr;
+        std::shared_ptr<ECS::SystemManager> m_systemManager = nullptr;
+        // Храним только те сущности, которые имеют WebView
+        std::vector<ECS::Entity> m_viewportEntities;
+        ultralight::View* m_focusedView = nullptr;
+
         GLFWwindow* m_glfwWindow = nullptr;
-        ultralight::View* m_inputHost = nullptr; // Raw pointer для m_inputHost
 
         // Статические функции-колбэки GLFW
         static void scroll_callback(GLFWwindow* window, double xoffset, double yoffset);
@@ -60,6 +87,8 @@ namespace Wudgine::Window {
 
         // Вспомогательная функция для преобразования клавиш GLFW в коды Ultralight/AppCore
         static unsigned int getUltralightKey(int glfwKey);
+
+        void UpdateMousePointer();
     };
 
 } // namespace Wudgine::Window

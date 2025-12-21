@@ -26,7 +26,7 @@ namespace ECS {
         ECS::EntityCommandBufferSystem &entityCommandBufferSystem;
         ECS::SystemManager &systemManager;
 
+        std::shared_ptr<ECS::SystemManager> systemManagerPtr;
         std::shared_ptr<ECS::EntityManager> entityManagerPtr;
-
     };
 }

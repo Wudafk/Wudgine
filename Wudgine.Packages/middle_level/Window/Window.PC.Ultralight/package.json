@@ -5,6 +5,8 @@
     "com.third_party.Metal": "auto",
     "com.third_party.Ultralight": "auto",
     "com.third_party.glfw": "3.3.8",
+    "com.wudgine.ecs": "1.0.0",
+    "com.wudgine.graphics": "1.0.0",
     "com.wudgine.window": "1.0.0",
     "com.wudgine.render.vulkan": "1.0.0"
   },

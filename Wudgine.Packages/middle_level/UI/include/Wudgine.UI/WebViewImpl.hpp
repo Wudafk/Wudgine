@@ -11,6 +11,7 @@
 #include "Wudgine.Render/iTextureManager.hpp"
 #include <Wudgine.Render/iMaterialManager.hpp>
 
+#include "Wudgine.Window/iWindow.hpp"
 #include "ECS/Entity/EntityManager.hpp"
 
 // Предварительные объявления для минимизации инклюдов
@@ -34,7 +35,7 @@ namespace Wudgine::UI {
         ~WebViewImpl();
 
         // Инициализация ресурсов Ultralight
-        void Initialize(std::shared_ptr<ECS::EntityManager> entityManager, std::shared_ptr<Render::iTextureManager> textureManager, std::shared_ptr<Render::iMaterialManager> materialManager);
+        void Initialize(std::shared_ptr<Wudgine::Window::iWindow> window, std::shared_ptr<ECS::EntityManager> entityManager, std::shared_ptr<Render::iTextureManager> textureManager, std::shared_ptr<Render::iMaterialManager> materialManager);
 
         // Жизненный цикл
         void Update(double deltaTime);
@@ -86,6 +87,7 @@ namespace Wudgine::UI {
         // std::unique_ptr<ultralight::SurfaceListener> m_surfaceListener;
 
         std::shared_ptr<Wudgine::JSBridge::JSBridge> m_jsBridge;
+        std::shared_ptr<Window::iWindow> m_window;
         std::shared_ptr<Render::iTextureManager> m_textureManager;
         std::shared_ptr<Render::iMaterialManager> m_materialManager;
 

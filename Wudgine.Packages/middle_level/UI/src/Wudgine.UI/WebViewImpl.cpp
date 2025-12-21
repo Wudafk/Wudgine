@@ -52,9 +52,10 @@ namespace Wudgine::UI {
         m_renderer = nullptr;
     }
 
-    void WebViewImpl::Initialize(std::shared_ptr<ECS::EntityManager> entityManager, std::shared_ptr<Render::iTextureManager> textureManager, std::shared_ptr<Render::iMaterialManager> materialManager) {
+    void WebViewImpl::Initialize(std::shared_ptr<Wudgine::Window::iWindow> window, std::shared_ptr<ECS::EntityManager> entityManager, std::shared_ptr<Render::iTextureManager> textureManager, std::shared_ptr<Render::iMaterialManager> materialManager) {
         if (m_initialized) return;
 
+        m_window = window;
         m_textureManager = textureManager;
         m_materialManager = materialManager;
 
@@ -126,6 +127,9 @@ namespace Wudgine::UI {
 
         m_loadListener = std::make_unique<WebViewLoadListener>(m_jsBridge);
         m_view->set_load_listener(m_loadListener.get());
+
+        double scale = m_window->getSystemDisplayScale();
+        m_view->set_device_scale(scale); // Устанавливаем масштаб
 
         m_jsBridge->SetupView(m_view);
 
@@ -236,5 +240,6 @@ namespace Wudgine::UI {
     const std::shared_ptr<Wudgine::JSBridge::JSBridge> WebViewImpl::GetJSBridge() const {
         return m_jsBridge;
     }
+
 
 }

@@ -283,7 +283,8 @@ glm::vec4 VulkanRenderGraph::ConvertRelativeViewportToGlobalViewport(const Wudgi
     auto swapChainExtent = m_vulkan->getSwapChainExtent()->handle;
 
     // 2. Рассчитываем пиксельные координаты из нормализованных (0..1)
-    const glm::vec4& m_globalViewport = {100,100,swapChainExtent.width-200,swapChainExtent.height-200};
+    // const glm::vec4& m_globalViewport = {100,100,swapChainExtent.width-200,swapChainExtent.height-200};
+    const glm::vec4& m_globalViewport = {0,0,swapChainExtent.width,swapChainExtent.height};
 
     // 1. Определяем "Мастер-контейнер" (Global Viewport)
     // Если глобальный вьюпорт не задан (или отрицательный), используем весь экран

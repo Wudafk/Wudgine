@@ -5,4 +5,5 @@ Library(Window default
         ./include
         PRIVATE_LINK_LIBS
         PUBLIC_LINK_LIBS
+        w:ECS
 )

@@ -7,6 +7,9 @@
 #include <string>
 #include <sstream>
 
+#include "Wudgine.Graphics/components/Viewport.hpp"
+#include "Wudgine.Graphics/components/ViewportWebViewTarget.hpp"
+
 using namespace Wudgine::Window;
 using namespace ultralight;
 
@@ -58,7 +61,7 @@ std::vector<const char*> Wudgine::Window::Window::GetRequiredVulkanExtensions() 
 void Wudgine::Window::Window::scroll_callback(GLFWwindow* window, double xoffset, double yoffset) {
     Window* self = static_cast<Window*>(glfwGetWindowUserPointer(window));
 
-    if (self && self->m_inputHost) {
+    if (self && self->m_focusedView) {
         ScrollEvent ulScrollEvent;
         ulScrollEvent.type = ScrollEvent::kType_ScrollByPixel;
 
@@ -68,14 +71,14 @@ void Wudgine::Window::Window::scroll_callback(GLFWwindow* window, double xoffset
         ulScrollEvent.delta_y = static_cast<int>(yoffset * SCROLL_SCALE_FACTOR);
         // ulScrollEvent.modifiers = getUltralightModifiers(glfwGetKeyMods(window));
 
-        self->m_inputHost->FireScrollEvent(ulScrollEvent);
+        self->m_focusedView->FireScrollEvent(ulScrollEvent);
     }
 }
 
 void Wudgine::Window::Window::mouse_button_callback(GLFWwindow* window, int button, int action, int mods) {
     Window* self = static_cast<Window*>(glfwGetWindowUserPointer(window));
 
-    if (!self || !self->m_inputHost) {
+    if (!self || !self->m_focusedView) {
         return;
     }
 
@@ -96,7 +99,7 @@ void Wudgine::Window::Window::mouse_button_callback(GLFWwindow* window, int butt
 
             std::cout << ss.str() << std::endl;
 
-            self->m_inputHost->EvaluateScript(ultralight::String(ss.str().c_str()));
+            self->m_focusedView->EvaluateScript(ultralight::String(ss.str().c_str()));
         }
         // ВАЖНО: Возвращаемся, чтобы не генерировать MouseEvent для Ultralight.
         return;
@@ -113,18 +116,35 @@ void Wudgine::Window::Window::mouse_button_callback(GLFWwindow* window, int butt
 
     // ...
 
-    self->m_inputHost->FireMouseEvent(ulMouseEvent);
+    self->m_focusedView->FireMouseEvent(ulMouseEvent);
+}
+
+void Wudgine::Window::Window::UpdateMousePointer() {
+    return;
+    double xpos, ypos;
+    glfwGetCursorPos(m_glfwWindow, &xpos, &ypos);
+
+    cursor_pos_callback(m_glfwWindow, xpos, ypos);
 }
 
 void Wudgine::Window::Window::cursor_pos_callback(GLFWwindow* window, double xpos, double ypos) {
     Window* self = static_cast<Window*>(glfwGetWindowUserPointer(window));
+    if (!self) return;
 
-    if (self && self->m_inputHost) {
+    int lx, ly;
+    // Ищем View и получаем локальные координаты
+    void* targetRawPtr = self->FindViewAtPoint(xpos, ypos, lx, ly);
+
+    if (targetRawPtr) {
+        ultralight::View* targetView = static_cast<ultralight::View*>(targetRawPtr);
+        self->m_focusedView = targetView;
+        targetView->Focus();
+
         MouseEvent ulMouseEvent;
         ulMouseEvent.type = MouseEvent::kType_MouseMoved;
 
-        ulMouseEvent.x = static_cast<int>(xpos);
-        ulMouseEvent.y = static_cast<int>(ypos);
+        ulMouseEvent.x = lx;//static_cast<int>(xpos);
+        ulMouseEvent.y = ly;//static_cast<int>(ypos);
 
         // Устанавливаем текущую нажатую кнопку для MouseMoved
         if (glfwGetMouseButton(window, GLFW_MOUSE_BUTTON_LEFT) == GLFW_PRESS)
@@ -136,14 +156,14 @@ void Wudgine::Window::Window::cursor_pos_callback(GLFWwindow* window, double xpo
         else
             ulMouseEvent.button = MouseEvent::kButton_None;
 
-        self->m_inputHost->FireMouseEvent(ulMouseEvent);
+        self->m_focusedView->FireMouseEvent(ulMouseEvent);
     }
 }
 
 void Wudgine::Window::Window::key_callback(GLFWwindow* window, int key, int scancode, int action, int mods) {
     Window* self = static_cast<Window*>(glfwGetWindowUserPointer(window));
 
-    if (self && self->m_inputHost) {
+    if (self && self->m_focusedView) {
         KeyEvent ulKeyEvent;
         ulKeyEvent.virtual_key_code = getUltralightKey(key);
         ulKeyEvent.native_key_code = scancode;
@@ -152,10 +172,10 @@ void Wudgine::Window::Window::key_callback(GLFWwindow* window, int key, int scan
         // RawKeyDown/KeyUp
         if (action == GLFW_PRESS || action == GLFW_REPEAT) {
             ulKeyEvent.type = KeyEvent::kType_RawKeyDown;
-            self->m_inputHost->FireKeyEvent(ulKeyEvent);
+            self->m_focusedView->FireKeyEvent(ulKeyEvent);
         } else if (action == GLFW_RELEASE) {
             ulKeyEvent.type = KeyEvent::kType_KeyUp;
-            self->m_inputHost->FireKeyEvent(ulKeyEvent);
+            self->m_focusedView->FireKeyEvent(ulKeyEvent);
         }
     }
 }
@@ -163,7 +183,7 @@ void Wudgine::Window::Window::key_callback(GLFWwindow* window, int key, int scan
 void Wudgine::Window::Window::character_callback(GLFWwindow* window, unsigned int codepoint) {
     Window* self = static_cast<Window*>(glfwGetWindowUserPointer(window));
 
-    if (self && self->m_inputHost) {
+    if (self && self->m_focusedView) {
         KeyEvent ulKeyEvent;
         ulKeyEvent.type = KeyEvent::kType_Char;
         // Модификаторы для символьного ввода
@@ -195,7 +215,7 @@ void Wudgine::Window::Window::character_callback(GLFWwindow* window, unsigned in
         ulKeyEvent.text = String(text_buf, len);
         ulKeyEvent.unmodified_text = ulKeyEvent.text;
 
-        self->m_inputHost->FireKeyEvent(ulKeyEvent);
+        self->m_focusedView->FireKeyEvent(ulKeyEvent);
     }
 }
 
@@ -295,6 +315,8 @@ void Wudgine::Window::Window::PollEvents() {
     if (m_glfwWindow) {
         glfwPollEvents();
 
+        UpdateMousePointer();
+
         showFPS(m_glfwWindow);
     }
 }
@@ -336,17 +358,12 @@ VkResult Wudgine::Window::Window::CreateVulkanSurface(
     return glfwCreateWindowSurface(instance, m_glfwWindow, allocator, surface);
 }
 
-void Wudgine::Window::Window::SetInputHost(void* inputHost) {
-    m_inputHost = static_cast<ultralight::View*>(inputHost);
-    SetFocus(true);
-}
-
 void Wudgine::Window::Window::SetFocus(bool focused) {
-    if (m_inputHost) {
+    if (m_focusedView) {
         if (focused) {
-            m_inputHost->Focus();
+            m_focusedView->Focus();
         } else {
-            m_inputHost->Unfocus();
+            m_focusedView->Unfocus();
         }
     }
 }
@@ -364,4 +381,55 @@ int Wudgine::Window::Window::GetHeight() {
     int height;
     glfwGetFramebufferSize(m_glfwWindow, &width, &height);
     return height;
+}
+
+float Wudgine::Window::Window::getSystemDisplayScale() {
+    float xscale, yscale;
+    glfwGetWindowContentScale(m_glfwWindow, &xscale, &yscale);
+    return xscale; // На Mac xscale и yscale обычно одинаковы (например, 2.0)
+}
+
+void* Wudgine::Window::Window::FindViewAtPoint(double xpos, double ypos, int& localX, int& localY) {
+    if (!m_entityManager) return nullptr;
+
+    int windowW, windowH;
+    glfwGetWindowSize(m_glfwWindow, &windowW, &windowH);
+
+    void* bestMatch = nullptr;
+    int highestZ = -1000000;
+
+    if (!m_systemManager) return nullptr;
+
+    auto webViewSystem = m_systemManager->getSystem<Graphics::WebViewSystem>();
+    if (!webViewSystem) return nullptr;
+
+    for (auto entity : m_viewportEntities) {
+        // Предположим, у вас есть компоненты Viewport и указатель на ultralight::View
+        if (!m_entityManager->hasComponent<Graphics::Viewport>(entity)) continue;
+        if (!m_entityManager->hasComponent<Graphics::ViewportWebViewTarget>(entity)) continue;
+        auto viewport = m_entityManager->getComponent<Graphics::Viewport>(entity);
+        auto viewportWebViewTarget = m_entityManager->getComponent<Graphics::ViewportWebViewTarget>(entity);
+
+        auto webViewImpl = webViewSystem->GetImpl(viewportWebViewTarget.targetEntity, m_entityManager);
+        auto view = webViewImpl->GetView();
+
+        // Считаем абсолютные координаты из относительных (0.0 - 1.0)
+        int absX = static_cast<int>(viewport.x * windowW);
+        int absY = static_cast<int>(viewport.y * windowH);
+        int absW = static_cast<int>(viewport.width * windowW);
+        int absH = static_cast<int>(viewport.height * windowH);
+
+        // Проверка попадания
+        if (xpos >= absX && xpos < (absX + absW) && ypos >= absY && ypos < (absY + absH)) {
+            // Учитываем zIndex для перекрывающихся WebView
+            if (viewport.zIndex > highestZ) {
+                highestZ = viewport.zIndex;
+                bestMatch = static_cast<void*>(view.get());
+                // bestMatch = view;
+                localX = static_cast<int>(xpos - absX);
+                localY = static_cast<int>(ypos - absY);
+            }
+        }
+    }
+    return bestMatch;
 }

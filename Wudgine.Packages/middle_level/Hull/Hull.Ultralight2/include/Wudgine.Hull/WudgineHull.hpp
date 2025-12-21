@@ -1,6 +1,8 @@
 #pragma once
 
 #include <functional>
+#include <ECS/Entity/Entity.hpp>
+
 #include "Wudgine.Shell/WudgineShellContext.hpp"
 
 namespace Wudgine::Hull {
@@ -15,6 +17,6 @@ class WudgineHull : public Wudgine::Shell::WudgineShellContext  {
 //            CefDoMessageLoopWork();
         }
 
-        static int Run(const std::function<void()>& onRun);
+        static int Run(const std::function<void(ECS::Entity)>& onRun);
     };
 }

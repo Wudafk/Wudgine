@@ -1,4 +1,8 @@
 #pragma once
+#include <memory>
+#include <ECS/Entity/Entity.hpp>
+#include <ECS/Entity/EntityManager.hpp>
+#include <ECS/System/SystemManager.hpp>
 
 namespace Wudgine::Window {
 
@@ -12,13 +16,19 @@ public:
     virtual bool ShouldClose();
     virtual void* GetNativeHandle();
 
-    virtual void SetInputHost(void* inputHost) = 0;
     virtual void SetFocus(bool focused) = 0;
 
     virtual int GetWidth() = 0;
     virtual int GetHeight() = 0;
 
+    virtual float getSystemDisplayScale() = 0;
+
+    virtual void SetSystemManager(std::shared_ptr<ECS::SystemManager> p_systemManager) = 0;
+    virtual void SetEntityManager(std::shared_ptr<ECS::EntityManager> p_entityManager) = 0;
+    virtual void RegisterViewportEntity(ECS::Entity viewportEntity) = 0;
+    virtual bool IsViewportRegistered(ECS::Entity entity) = 0;
 protected:
+    virtual void* FindViewAtPoint(double xpos, double ypos, int& localX, int& localY) = 0;
 
 #if defined(__APPLE__)
     void* m_app_;

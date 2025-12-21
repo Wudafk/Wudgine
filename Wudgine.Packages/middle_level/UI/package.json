@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "dependencies": {
     "com.third_party.Ultralight": "auto",
+    "com.wudgine.window": "1.0.0",
     "com.wudgine.jsbridge.ultralight": "1.0.0",
     "com.wudgine.utils": "1.0.0"
   },

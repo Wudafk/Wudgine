@@ -25,6 +25,7 @@ const state = reactive({
 
 <template>
   <div>
+<!--    <UButton>qweqwe</UButton>-->
     <AppHeader></AppHeader>
     <UTabs :items="items">
       <template #editors>

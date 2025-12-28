@@ -173,8 +173,8 @@ int main(int argc, char *argv[]) {
             viewport2.zIndex = 1;
 
             auto mainWebViewEntity = entityManager.createEntity();
-        entityManager.addComponent<Wudgine::Graphics::WebView>(mainWebViewEntity, "https://yandex.ru");
-            // entityManager.addComponent<Wudgine::Graphics::WebView>(mainWebViewEntity, "http://localhost:3000");
+        // entityManager.addComponent<Wudgine::Graphics::WebView>(mainWebViewEntity, "https://yandex.ru");
+            entityManager.addComponent<Wudgine::Graphics::WebView>(mainWebViewEntity, "http://localhost:3001");
 
             entityManager.addComponent<Wudgine::Graphics::ViewportCameraTarget>(
                 appViewportEntity, cameraEntity);

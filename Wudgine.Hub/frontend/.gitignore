@@ -16,7 +16,9 @@ logs
 # Misc
 .DS_Store
 .fleet
-.idea
+!.idea
+.idea/*
+!.idea/runConfigurations
 
 # Local env files
 .env

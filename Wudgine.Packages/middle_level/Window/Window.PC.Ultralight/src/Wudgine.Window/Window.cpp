@@ -75,48 +75,120 @@ void Wudgine::Window::Window::scroll_callback(GLFWwindow* window, double xoffset
     }
 }
 
+// void Wudgine::Window::Window::mouse_button_callback(GLFWwindow* window, int button, int action, int mods) {
+//     Window* self = static_cast<Window*>(glfwGetWindowUserPointer(window));
+//
+//     if (!self || !self->m_focusedView) {
+//         return;
+//     }
+//
+//     double x, y;
+//     glfwGetCursorPos(window, &x, &y);
+//     int ix = static_cast<int>(x);
+//     int iy = static_cast<int>(y);
+//
+//     // --- ИЗМЕНЕНИЕ ДЛЯ ИМИТАЦИИ CONTEXTMENU ---
+//     if (button == GLFW_MOUSE_BUTTON_RIGHT) {
+//         if (action == GLFW_PRESS) {
+//             // Предотвращаем отправку MouseDown/MouseUp в Ultralight, чтобы предотвратить
+//             // нежелательное или неправильное поведение, связанное с правым кликом.
+//
+//             // Выполняем скрипт, который программно запускает событие contextmenu.
+//             std::stringstream ss;
+//             ss << "window.dispatchContextMenu(" << ix << ", " << iy << ");";
+//
+//             std::cout << ss.str() << std::endl;
+//
+//             self->m_focusedView->EvaluateScript(ultralight::String(ss.str().c_str()));
+//         }
+//         // ВАЖНО: Возвращаемся, чтобы не генерировать MouseEvent для Ultralight.
+//         return;
+//     }
+//     // ------------------------------------
+//
+//     // Логика для Left и Middle кнопок остается без изменений:
+//     MouseEvent ulMouseEvent;
+//     ulMouseEvent.type = (action == GLFW_PRESS) ? MouseEvent::kType_MouseDown : MouseEvent::kType_MouseUp;
+//     ulMouseEvent.x = ix;
+//     ulMouseEvent.y = iy;
+//
+//     // ... (остальной код обработки ulMouseEvent)
+//
+//     // ...
+//
+//     self->m_focusedView->FireMouseEvent(ulMouseEvent);
+// }
+
 void Wudgine::Window::Window::mouse_button_callback(GLFWwindow* window, int button, int action, int mods) {
     Window* self = static_cast<Window*>(glfwGetWindowUserPointer(window));
-
-    if (!self || !self->m_focusedView) {
-        return;
-    }
+    if (!self) return;
 
     double x, y;
     glfwGetCursorPos(window, &x, &y);
-    int ix = static_cast<int>(x);
-    int iy = static_cast<int>(y);
 
-    // --- ИЗМЕНЕНИЕ ДЛЯ ИМИТАЦИИ CONTEXTMENU ---
+    int lx, ly;
+    // 1. Ищем Viewport под курсором в момент клика
+    void* targetRawPtr = self->FindViewAtPoint(x, y, lx, ly);
+    ultralight::View* targetView = static_cast<ultralight::View*>(targetRawPtr);
+
+    // 2. ОБНОВЛЕНИЕ m_focusedView
+    // Это должно происходить при нажатии (PRESS)
+    if (action == GLFW_PRESS) {
+        // Если мы кликнули по новому вьюпорту, снимаем фокус со старого и даем новому
+        if (self->m_focusedView && self->m_focusedView != targetView) {
+            self->m_focusedView->Unfocus();
+        }
+
+        self->m_focusedView = targetView; // Устанавливаем новый активный вью для клавиатуры
+
+        if (self->m_focusedView) {
+            self->m_focusedView->Focus();
+        }
+
+        // Логика захвата для Drag & Drop (о которой говорили ранее)
+        self->m_capturedView = targetView;
+        if (targetView) {
+            self->m_captureOriginX = (float)x - (float)lx;
+            self->m_captureOriginY = (float)y - (float)ly;
+        }
+    } else if (action == GLFW_RELEASE) {
+        self->m_capturedView = nullptr;
+    }
+
+    // 3. ОПРЕДЕЛЕНИЕ ЦЕЛИ СОБЫТИЯ
+    // Если мышь захвачена — шлем в захваченное. Если нет — в то, что под мышью.
+    ultralight::View* activeView = self->m_capturedView ? self->m_capturedView : targetView;
+
+    if (!activeView) return;
+
+    // Вычисляем координаты для события
+    int finalX = self->m_capturedView ? static_cast<int>(x - self->m_captureOriginX) : lx;
+    int finalY = self->m_capturedView ? static_cast<int>(y - self->m_captureOriginY) : ly;
+
+    // 4. ОБРАБОТКА CONTEXTMENU
     if (button == GLFW_MOUSE_BUTTON_RIGHT) {
         if (action == GLFW_PRESS) {
-            // Предотвращаем отправку MouseDown/MouseUp в Ultralight, чтобы предотвратить
-            // нежелательное или неправильное поведение, связанное с правым кликом.
-
-            // Выполняем скрипт, который программно запускает событие contextmenu.
             std::stringstream ss;
-            ss << "window.dispatchContextMenu(" << ix << ", " << iy << ");";
-
-            std::cout << ss.str() << std::endl;
-
-            self->m_focusedView->EvaluateScript(ultralight::String(ss.str().c_str()));
+            ss << "window.dispatchContextMenu(" << finalX << ", " << finalY << ");";
+            activeView->EvaluateScript(ultralight::String(ss.str().c_str()));
         }
-        // ВАЖНО: Возвращаемся, чтобы не генерировать MouseEvent для Ultralight.
         return;
     }
-    // ------------------------------------
 
-    // Логика для Left и Middle кнопок остается без изменений:
+    // 5. ОТПРАВКА MouseEvent
     MouseEvent ulMouseEvent;
     ulMouseEvent.type = (action == GLFW_PRESS) ? MouseEvent::kType_MouseDown : MouseEvent::kType_MouseUp;
-    ulMouseEvent.x = ix;
-    ulMouseEvent.y = iy;
+    ulMouseEvent.x = finalX;
+    ulMouseEvent.y = finalY;
 
-    // ... (остальной код обработки ulMouseEvent)
+    if (button == GLFW_MOUSE_BUTTON_LEFT)
+        ulMouseEvent.button = MouseEvent::kButton_Left;
+    else if (button == GLFW_MOUSE_BUTTON_MIDDLE)
+        ulMouseEvent.button = MouseEvent::kButton_Middle;
+    else
+        ulMouseEvent.button = MouseEvent::kButton_Right;
 
-    // ...
-
-    self->m_focusedView->FireMouseEvent(ulMouseEvent);
+    activeView->FireMouseEvent(ulMouseEvent);
 }
 
 void Wudgine::Window::Window::UpdateMousePointer() {
@@ -127,26 +199,91 @@ void Wudgine::Window::Window::UpdateMousePointer() {
     cursor_pos_callback(m_glfwWindow, xpos, ypos);
 }
 
+// void Wudgine::Window::Window::cursor_pos_callback(GLFWwindow* window, double xpos, double ypos) {
+//     Window* self = static_cast<Window*>(glfwGetWindowUserPointer(window));
+//     if (!self) return;
+//
+//     int lx, ly;
+//     // Ищем View и получаем локальные координаты
+//     void* targetRawPtr = self->FindViewAtPoint(xpos, ypos, lx, ly);
+//
+//     if (targetRawPtr) {
+//         ultralight::View* targetView = static_cast<ultralight::View*>(targetRawPtr);
+//         self->m_focusedView = targetView;
+//         targetView->Focus();
+//
+//         MouseEvent ulMouseEvent;
+//         ulMouseEvent.type = MouseEvent::kType_MouseMoved;
+//
+//         ulMouseEvent.x = lx;//static_cast<int>(xpos);
+//         ulMouseEvent.y = ly;//static_cast<int>(ypos);
+//
+//         // Устанавливаем текущую нажатую кнопку для MouseMoved
+//         if (glfwGetMouseButton(window, GLFW_MOUSE_BUTTON_LEFT) == GLFW_PRESS)
+//             ulMouseEvent.button = MouseEvent::kButton_Left;
+//         else if (glfwGetMouseButton(window, GLFW_MOUSE_BUTTON_RIGHT) == GLFW_PRESS)
+//             ulMouseEvent.button = MouseEvent::kButton_Right;
+//         else if (glfwGetMouseButton(window, GLFW_MOUSE_BUTTON_MIDDLE) == GLFW_PRESS)
+//             ulMouseEvent.button = MouseEvent::kButton_Middle;
+//         else
+//             ulMouseEvent.button = MouseEvent::kButton_None;
+//
+//         self->m_focusedView->FireMouseEvent(ulMouseEvent);
+//     }
+// }
+
+ultralight::MouseEvent::Button Wudgine::Window::Window::getCurrentMouseButton(GLFWwindow* window) {
+    if (glfwGetMouseButton(window, GLFW_MOUSE_BUTTON_LEFT) == GLFW_PRESS)
+        return ultralight::MouseEvent::kButton_Left;
+
+    if (glfwGetMouseButton(window, GLFW_MOUSE_BUTTON_RIGHT) == GLFW_PRESS)
+        return ultralight::MouseEvent::kButton_Right;
+
+    if (glfwGetMouseButton(window, GLFW_MOUSE_BUTTON_MIDDLE) == GLFW_PRESS)
+        return ultralight::MouseEvent::kButton_Middle;
+
+    return ultralight::MouseEvent::kButton_None;
+}
+
 void Wudgine::Window::Window::cursor_pos_callback(GLFWwindow* window, double xpos, double ypos) {
     Window* self = static_cast<Window*>(glfwGetWindowUserPointer(window));
     if (!self) return;
 
     int lx, ly;
-    // Ищем View и получаем локальные координаты
     void* targetRawPtr = self->FindViewAtPoint(xpos, ypos, lx, ly);
+    ultralight::View* targetView = static_cast<ultralight::View*>(targetRawPtr);
 
-    if (targetRawPtr) {
-        ultralight::View* targetView = static_cast<ultralight::View*>(targetRawPtr);
-        self->m_focusedView = targetView;
-        targetView->Focus();
+    // Если мышь захвачена (Drag & Drop), отправляем события только захваченному вью
+    if (self->m_capturedView) {
+        MouseEvent ev;
+        ev.type = MouseEvent::kType_MouseMoved;
+        ev.x = static_cast<int>(xpos - self->m_captureOriginX);
+        ev.y = static_cast<int>(ypos - self->m_captureOriginY);
+        ev.button = self->getCurrentMouseButton(window); // Вспомогательная функция
+        self->m_capturedView->FireMouseEvent(ev);
+        return;
+    }
+
+    // Если мы перешли с одного View на другое, нужно уведомить старое, что мышь ушла
+    if (self->m_lastHoveredView && self->m_lastHoveredView != targetView) {
+        MouseEvent outEv;
+        outEv.type = MouseEvent::kType_MouseMoved;
+        outEv.x = -10000; // Координаты за пределами экрана для срабатывания mouseleave
+        outEv.y = -10000;
+        outEv.button = MouseEvent::kButton_None;
+        self->m_lastHoveredView->FireMouseEvent(outEv);
+    }
+    self->m_lastHoveredView = targetView;
+
+    if (targetView) {
+        // УБРАЛИ ПОСТОЯННЫЙ Focus() ОТСЮДА
 
         MouseEvent ulMouseEvent;
         ulMouseEvent.type = MouseEvent::kType_MouseMoved;
+        ulMouseEvent.x = lx;
+        ulMouseEvent.y = ly;
 
-        ulMouseEvent.x = lx;//static_cast<int>(xpos);
-        ulMouseEvent.y = ly;//static_cast<int>(ypos);
-
-        // Устанавливаем текущую нажатую кнопку для MouseMoved
+        // Определяем кнопку
         if (glfwGetMouseButton(window, GLFW_MOUSE_BUTTON_LEFT) == GLFW_PRESS)
             ulMouseEvent.button = MouseEvent::kButton_Left;
         else if (glfwGetMouseButton(window, GLFW_MOUSE_BUTTON_RIGHT) == GLFW_PRESS)
@@ -156,7 +293,7 @@ void Wudgine::Window::Window::cursor_pos_callback(GLFWwindow* window, double xpo
         else
             ulMouseEvent.button = MouseEvent::kButton_None;
 
-        self->m_focusedView->FireMouseEvent(ulMouseEvent);
+        targetView->FireMouseEvent(ulMouseEvent);
     }
 }
 

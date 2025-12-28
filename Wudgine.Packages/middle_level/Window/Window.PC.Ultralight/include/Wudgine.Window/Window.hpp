@@ -70,9 +70,21 @@ namespace Wudgine::Window {
         std::shared_ptr<ECS::SystemManager> m_systemManager = nullptr;
         // Храним только те сущности, которые имеют WebView
         std::vector<ECS::Entity> m_viewportEntities;
+
+        // Текущий View под курсором (для Hover эффектов)
+        ultralight::View* m_lastHoveredView = nullptr;
+
+        // Текущий View с фокусом клавиатуры (устанавливается кликом)
         ultralight::View* m_focusedView = nullptr;
 
+        // View, захвативший мышь (для Drag & Drop)
+        ultralight::View* m_capturedView = nullptr;
+        float m_captureOriginX = 0.0f;
+        float m_captureOriginY = 0.0f;
+
         GLFWwindow* m_glfwWindow = nullptr;
+
+        ultralight::MouseEvent::Button getCurrentMouseButton(GLFWwindow* window);
 
         // Статические функции-колбэки GLFW
         static void scroll_callback(GLFWwindow* window, double xoffset, double yoffset);

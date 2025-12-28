@@ -66,6 +66,7 @@ namespace Wudgine::Hull {
 
                               // 7. Load Initial URL
                               std::string startUrl = Utils::PathHelper::DetermineStartUrl();
+                                startUrl = "http://localhost:3000";
                               std::cout << "StartUrl: " << startUrl << std::endl;
 
 

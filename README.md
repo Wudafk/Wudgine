@@ -24,7 +24,7 @@ https://github.com/user-attachments/assets/27feb2a1-01cb-4b91-97b2-889f6bd6498b
 * **`Wudgine.ProjectBuilder` & `Wudgine.PackageManager`** — кастомная система сборки и управления зависимостями на **CMake + Python + Bash** с выборочной компиляцией модулей и разрешением транзитивных зависимостей.
 * **`Wudgine.Editor` & `Wudgine.Editor.Viewport.Plugin.UI`** — модульный редактор с плагинной архитектурой вьюпорта и интерфейсом на базе **Ultralight / TypeScript / Nuxt** с зеркальным C++ ↔ TS ECS API.
 * **`Wudgine.Hub` & `Wudgine.ProjectGenerator`** — менеджер проектов и генератор шаблонов окружения.
-* **`Wudgine.Examples` & `Wudgine.Samples`** — примеры использования API и тестовые сцены.
+* **`Wudgine.Samples/VulkanUISyncDemo/`** — исходный код тестового проекта, показанного на видео выше (вращение 3D-объектов в Vulkan с привязкой 2D-виджетов TypeScript UI).
 
 ---
 
